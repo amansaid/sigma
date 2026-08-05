@@ -1,0 +1,11 @@
+.git
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+data_store
+*.xlsx
+*.xlsm
+.env
+.venv
+venv
+agent-transcripts

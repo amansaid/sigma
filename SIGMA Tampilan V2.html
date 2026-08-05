@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGMA — Sistem Integrasi Gambaran Makroekonomi dan Asesmen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b14;--s1:#0f1628;--s2:#161f35;--s3:#1c2640;--bd:#1e2d4a;--tx:#e2e8f0;--tm:#8896b3;--acc:#3b82f6;--acc2:#8b5cf6;--red:#ef4444;--grn:#22c55e;--amb:#f59e0b;--cyn:#06b6d4;--ros:#f43f5e}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:13px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--s1)}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+.hdr{background:linear-gradient(135deg,#0a1225 0%,#121e3a 50%,#0d1628 100%);border-bottom:1px solid var(--bd);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr h1{font-size:18px;font-weight:800;letter-spacing:-.5px;color:#fff}.hdr h1 span{color:var(--acc)}
+.hdr-sub{font-size:9px;color:var(--tm);letter-spacing:1.2px;text-transform:uppercase;margin-top:1px}
+.hdr-l{display:flex;align-items:center;gap:14px}.hdr-r{display:flex;gap:6px;align-items:center}
+.btn{padding:6px 12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font-size:10px;font-weight:600;border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{background:var(--s3);border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:#2563eb}
+.btn.sm{padding:4px 8px;font-size:9px}.btn.xs{padding:2px 6px;font-size:9px}.btn.dng{border-color:rgba(239,68,68,.4);color:var(--red)}.btn.dng:hover{background:rgba(239,68,68,.1)}
+.btn.ai{background:linear-gradient(135deg,var(--acc2),var(--acc));border:none;color:#fff}.btn.ai:hover{opacity:.9}
+.btn.suc{background:var(--grn);border-color:var(--grn);color:#fff}.btn.suc:hover{opacity:.9}
+.wrap{max-width:1500px;margin:0 auto;padding:14px 20px}
+.tabs{display:flex;gap:2px;margin-bottom:14px;background:var(--s1);border-radius:8px;padding:3px;border:1px solid var(--bd);overflow-x:auto}
+.tab{padding:7px 16px;border:none;background:none;color:var(--tm);font-size:10px;font-weight:600;cursor:pointer;border-radius:6px;transition:all .15s;font-family:inherit;white-space:nowrap}.tab.on{background:var(--acc);color:#fff}
+.tabp{display:none}.tabp.on{display:block}
+.sub-tabs{display:flex;gap:2px;margin-bottom:10px;background:var(--s2);border-radius:6px;padding:2px;border:1px solid var(--bd);overflow-x:auto}
+.sub-tab{padding:5px 12px;border:none;background:none;color:var(--tm);font-size:9px;font-weight:600;cursor:pointer;border-radius:4px;transition:all .15s;font-family:inherit;white-space:nowrap}.sub-tab.on{background:var(--acc);color:#fff}
+.sub-panel{display:none}.sub-panel.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:14px}
+.kpi{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .2s}
+.kpi:hover{border-color:var(--acc)}.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.b::before{background:var(--acc)}.kpi.g::before{background:var(--grn)}.kpi.a::before{background:var(--amb)}.kpi.r::before{background:var(--ros)}.kpi.c::before{background:var(--cyn)}.kpi.p::before{background:var(--acc2)}
+.kpi-lb{font-size:9px;color:var(--tm);text-transform:uppercase;letter-spacing:.5px;font-weight:600}.kpi-v{font-size:22px;font-weight:800;margin:3px 0;letter-spacing:-1px}.kpi-s{font-size:9px;color:var(--tm)}
+.badge{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:600;padding:1px 5px;border-radius:10px}.badge.up{background:rgba(34,197,94,.12);color:var(--grn)}.badge.dn{background:rgba(239,68,68,.12);color:var(--red)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.cgrid.t3{grid-template-columns:1fr 1fr 1fr}
+.cbox{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:14px;position:relative}.cbox.full{grid-column:1/-1}
+.ct{font-size:12px;font-weight:700}.cs{font-size:10px;color:var(--tm);margin-top:2px}
+.cc{position:relative;height:220px}.cc.tall{height:300px}.cc.short{height:170px}
+.sector-nav{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:10px}
+.sector-btn{padding:5px 10px;border:1px solid var(--bd);background:var(--s1);color:var(--tm);font-size:10px;font-weight:600;border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s}.sector-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sector-panel{display:none}.sector-panel.on{display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:10px;margin:8px 0}
+.tbl th{background:var(--s2);padding:6px 8px;text-align:left;font-weight:600;color:var(--tm);border-bottom:1px solid var(--bd);position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid rgba(30,45,74,.4)}.tbl tr:hover td{background:rgba(59,130,246,.04)}
+.tbl input{background:transparent;border:none;border-bottom:1px solid transparent;color:var(--tx);font-size:10px;font-family:inherit;width:100%;padding:2px 0;outline:none;text-align:right;font-weight:600}
+.tbl input:hover{border-bottom-color:var(--bd)}.tbl input:focus{border-bottom-color:var(--acc);color:var(--acc)}
+.tbl input.left{text-align:left}
+.concl{background:linear-gradient(135deg,rgba(59,130,246,.06),rgba(139,92,246,.06));border:1px solid rgba(59,130,246,.15);border-radius:10px;padding:12px 16px;font-size:11px;line-height:1.6}
+.concl strong{color:var(--acc)}
+.form-group{margin-bottom:6px}.form-group label{font-size:9px;color:var(--tm);margin-bottom:3px;display:block;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:6px 8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:5px;font-size:11px;font-family:inherit;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--acc)}
+.shock-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.shock-row.t3{grid-template-columns:1fr 1fr 1fr}.shock-row.t4{grid-template-columns:1fr 1fr 1fr 1fr}
+.panel{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px}
+.panel h4{font-size:12px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.stat{display:inline-flex;align-items:center;gap:4px;background:var(--s1);border:1px solid var(--bd);border-radius:6px;padding:4px 8px;font-size:10px;margin:2px}
+.stat span{color:var(--tm)}.stat strong{color:var(--acc)}
+.stat.sig strong{color:var(--grn)}.stat.nsig strong{color:var(--red)}
+.result-card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-top:10px}.big{font-size:28px;font-weight:800;letter-spacing:-1px}
+.ai-box{background:linear-gradient(135deg,rgba(139,92,246,.08),rgba(59,130,246,.08));border:1px solid rgba(139,92,246,.2);border-radius:10px;padding:14px;font-size:11px;line-height:1.7;margin-top:10px}
+.ai-label{font-size:9px;font-weight:700;color:var(--acc2);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.risk-card{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.risk-card:hover{border-color:var(--acc)}
+.risk-score{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;font-size:12px;font-weight:800;color:#fff}
+.risk-score.crit{background:var(--red)}.risk-score.high{background:var(--amb)}.risk-score.med{background:var(--cyn)}.risk-score.low{background:var(--grn)}
+.risk-matrix{display:grid;grid-template-columns:30px repeat(5,1fr);grid-template-rows:repeat(5,36px) 24px;gap:2px;font-size:9px;text-align:center;margin:10px 0}
+.risk-matrix .cell{border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;font-size:8px}
+.risk-matrix .lbl{display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--tm);font-weight:600}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.proj-item{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px;display:flex;justify-content:space-between;align-items:center}
+.proj-item .nm{font-size:11px;font-weight:600}.proj-item .val{font-size:14px;font-weight:800;letter-spacing:-.5px}
+.modal-bg{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}.modal-bg.on{display:flex}
+.modal{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:20px;max-width:700px;width:92%;max-height:85vh;overflow-y:auto}
+.modal h3{font-size:14px;font-weight:700;margin-bottom:14px}
+.modal label{font-size:10px;color:var(--tm);display:block;margin-bottom:3px;margin-top:8px;font-weight:500}
+.modal input,.modal select,.modal textarea{width:100%;padding:7px 10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit;outline:none}
+.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--acc)}
+.modal textarea{height:56px;resize:vertical}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--bd);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status-tag{display:inline-block;padding:2px 7px;border-radius:10px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.status-tag.on-track{background:rgba(34,197,94,.15);color:var(--grn)}
+.status-tag.off-track{background:rgba(239,68,68,.15);color:var(--red)}
+.status-tag.warning{background:rgba(245,158,11,.15);color:var(--amb)}
+.version-item{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.version-item .v-label{font-size:11px;font-weight:600}.version-item .v-date{font-size:9px;color:var(--tm)}
+.scenario-item{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:6px}
+.mqi-ring{position:relative;display:flex;align-items:center;justify-content:center}
+.mqi-ring svg{transform:rotate(-90deg)}
+.mqi-center{position:absolute;text-align:center}
+.mqi-val{font-size:28px;font-weight:900;letter-spacing:-1px}.mqi-lbl{font-size:9px;color:var(--tm);text-transform:uppercase;letter-spacing:.5px}
+.mqi-status{font-size:10px;font-weight:700;margin-top:2px}
+.chk-row{display:flex;align-items:center;gap:6px;padding:3px 0}
+.chk-row input[type=checkbox]{accent-color:var(--acc);width:14px;height:14px}
+.chk-row label{font-size:10px;cursor:pointer}
+
+.tracking-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:10px;margin:8px 0;border-radius:8px;overflow:hidden;border:1px solid var(--bd)}
+.tracking-tbl th{background:var(--s2);padding:7px 8px;text-align:center;font-weight:700;color:var(--tm);border-bottom:1px solid var(--bd);font-size:9px;white-space:nowrap}
+.tracking-tbl th:first-child,.tracking-tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--s1);z-index:2;min-width:130px}
+.tracking-tbl td{padding:6px 8px;border-bottom:1px solid rgba(30,45,74,.4);text-align:center;vertical-align:middle}
+.tracking-tbl tr:hover td{background:rgba(59,130,246,.04)}
+.tracking-tbl tr.row-total td{background:rgba(59,130,246,.06);font-weight:700}
+.tracking-tbl .inp-sm{background:transparent;border:none;border-bottom:1px solid transparent;color:var(--tx);font-size:10px;font-family:inherit;width:60px;padding:2px 4px;outline:none;text-align:center;font-weight:600}
+.tracking-tbl .inp-sm:hover{border-bottom-color:var(--bd)}.tracking-tbl .inp-sm:focus{border-bottom-color:var(--acc);color:var(--acc)}
+.tracking-tbl .inp-lg{background:transparent;border:none;border-bottom:1px solid transparent;color:var(--tx);font-size:9px;font-family:inherit;width:100%;min-width:100px;padding:2px 4px;outline:none;text-align:left}
+.tracking-tbl .inp-lg:hover{border-bottom-color:var(--bd)}.tracking-tbl .inp-lg:focus{border-bottom-color:var(--acc);color:var(--acc)}
+.arah-tag{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;white-space:nowrap}
+.arah-tag.up{background:rgba(34,197,94,.12);color:var(--grn)}.arah-tag.stable{background:rgba(59,130,246,.12);color:var(--acc)}.arah-tag.down{background:rgba(239,68,68,.12);color:var(--red)}
+.status-trk{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;white-space:nowrap}
+.status-trk.bias-up{background:rgba(34,197,94,.12);color:var(--grn)}.status-trk.on-trk{background:rgba(59,130,246,.12);color:var(--acc)}.status-trk.bias-dn{background:rgba(239,68,68,.12);color:var(--red)}
+.asesmen-box{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:12px;margin-top:10px}
+.asesmen-box h5{font-size:11px;font-weight:700;margin-bottom:8px;color:var(--acc)}
+.asesmen-textarea{width:100%;min-height:60px;padding:8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:10px;font-family:inherit;outline:none;resize:vertical}
+.asesmen-textarea:focus{border-color:var(--acc)}
+.factor-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.factor-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:12px;font-size:9px;font-weight:600;cursor:default}
+.factor-chip.pos{background:rgba(34,197,94,.1);color:var(--grn);border:1px solid rgba(34,197,94,.2)}
+.factor-chip.neg{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.factor-chip .chip-x{cursor:pointer;opacity:.6;font-size:10px}.factor-chip .chip-x:hover{opacity:1}
+
+@media(max-width:900px){.cgrid,.cgrid.t3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.hdr{flex-direction:column;gap:8px;align-items:flex-start}.shock-row,.shock-row.t3,.shock-row.t4{grid-template-columns:1fr 1fr}.proj-grid{grid-template-columns:1fr}.risk-matrix{font-size:7px}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-l">
+    <svg width="36" height="36" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a1628" stroke="#3b82f6" stroke-width="2"/><text x="50" y="58" text-anchor="middle" font-size="28" font-weight="900" fill="#3b82f6" font-family="Inter,sans-serif">&#931;</text></svg>
+    <div><h1><span>SIGMA</span></h1><div class="hdr-sub">Sistem Integrasi Gambaran Makroekonomi dan Asesmen</div></div>
+  </div>
+  <div class="hdr-r">
+    <span style="font-size:10px;color:var(--tm);margin-right:8px" id="dtNow"></span>
+    <button class="btn sm" onclick="openModal('uploadModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload</button>
+    <button class="btn sm" onclick="downloadAllData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Data</button>
+    <button class="btn sm" onclick="downloadAllCharts()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Grafik</button>
+  </div>
+</div>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" onclick="stab('tTrack',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Tracking</button>
+    <button class="tab" onclick="stab('tAnalysis',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg> Analisis & Proyeksi</button>
+    <button class="tab" onclick="stab('tShock',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Shock Simulation</button>
+    <button class="tab" onclick="stab('tRisk',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Identifikasi Risiko</button>
+  </div>
+
+  <!-- ===================== TAB 1: TRACKING ===================== -->
+  <div class="tabp on" id="tTrack">
+    <div class="sub-tabs">
+      <button class="sub-tab on" onclick="ssTab('trOverview',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Overview</button>
+      <button class="sub-tab" onclick="ssTab('trExplorer',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Data Explorer</button>
+      <button class="sub-tab" onclick="ssTab('trPrompt',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 118 2.83"/><path d="M22 12A10 10 0 0012 2v10z"/></svg> Prompt Indicators</button>
+      <button class="sub-tab" onclick="ssTab('trTarget',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Actual vs Baseline</button>
+    </div>
+
+    <!-- SUB: OVERVIEW -->
+    <div class="sub-panel on" id="trOverview">
+      <!-- 1. Executive KPI Cards -->
+      <div id="kpiWrap" class="kpis"></div>
+
+      <!-- 2. Grafik Pertumbuhan Bali vs Nasional -->
+      <div class="cgrid">
+        <div class="cbox"><div class="ct">Pertumbuhan PDRB: Bali vs Nasional</div><div class="cs">% yoy Quarterly — Selisih & Tren</div><div class="cc tall" id="ccBaliNas"><canvas id="chBaliNas"></canvas></div></div>
+        <div class="cbox"><div class="ct">Selisih Bali - Nasional</div><div class="cs">pp (percentage points)</div><div class="cc" id="ccSelisih"><canvas id="chSelisih"></canvas></div></div>
+      </div>
+
+      <!-- 3. Grafik Actual vs Baseline -->
+      <div class="cbox full" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div class="ct">Actual vs Baseline Tracking</div><div class="cs">Perbandingan realisasi, tracking terkini, baseline, rentang optimistis & pesimistis</div></div>
+          <div id="trackingStatusBadge"></div>
+        </div>
+        <div class="cc tall" id="ccActBase"><canvas id="chActBase"></canvas></div>
+      </div>
+
+      <!-- 4. Summary Tracking PDRB -->
+      <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
+        <div class="ct" style="flex:1">Summary Tracking PDRB Sektoral</div>
+        <button class="btn sm" onclick="openModal('addTrackingModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah Komponen</button>
+        <button class="btn suc" onclick="saveTrackingData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan</button>
+        <button class="btn sm" onclick="exportTrackingExcel()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Excel</button>
+        <button class="btn sm" onclick="resetTrackingToModel()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 105.64-11.36L1 10"/></svg> Reset</button>
+      </div>
+      <div id="saveNotif" style="display:none;padding:6px 12px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);border-radius:6px;font-size:10px;color:var(--grn);margin-bottom:8px;font-weight:600">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>
+        Data tracking berhasil disimpan!
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tracking-tbl" id="tblTracking">
+          <thead>
+            <tr>
+              <th>Lapangan Usaha</th>
+              <th>Realisasi TW<br>Sebelumnya (%)</th>
+              <th>Baseline TW<br>Berjalan (%)</th>
+              <th>Tracking<br>Sebelumnya (%)</th>
+              <th>Tracking<br>Terkini (%)</th>
+              <th>Perubahan<br>Tracking (pp)</th>
+              <th>Arah<br>Pertumbuhan</th>
+              <th>Status<br>Tracking</th>
+              <th>Indikator Utama</th>
+              <th>Asesmen</th>
+              <th style="width:30px"></th>
+            </tr>
+          </thead>
+          <tbody id="tbTracking"></tbody>
+        </table>
+      </div>
+
+
+      <!-- Additional Charts (collapsed) -->
+      <details style="margin-top:12px">
+        <summary style="font-size:11px;font-weight:600;cursor:pointer;color:var(--tm);padding:6px 0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Analisis Sektoral Tambahan</summary>
+        <div class="cgrid" style="margin-top:8px">
+          <div class="cbox"><div class="ct">Pertumbuhan PDRB Bali</div><div class="cs">ADHK Tahunan</div><div class="cc" id="ccGrowth"><canvas id="chGrowth"></canvas></div></div>
+          <div class="cbox"><div class="ct">Top 5 Kontribusi Sektor (2024)</div><div class="cs">% terhadap total PDRB</div><div class="cc" id="ccTop5"><canvas id="chTop5"></canvas></div></div>
+        </div>
+        <div class="cbox full" style="margin-bottom:14px"><div class="ct">PDRB per Sektor vs Total PDRB Bali (2024)</div><div class="cs">Miliar Rupiah ADHK</div><div class="cc tall" id="ccSectorBar"><canvas id="chSectorBar"></canvas></div></div>
+        <div class="cbox full"><div class="ct">Pertumbuhan PDRB per Sektor</div><div class="cs">% yoy 2023-2024</div><div class="cc" id="ccSectorGrowth"><canvas id="chSectorGrowth"></canvas></div></div>
+      </details>
+    </div>
+
+    <!-- SUB: DATA EXPLORER -->
+    <div class="sub-panel" id="trExplorer">
+      <div class="sector-nav" id="explorerNav"></div>
+      <div id="explorerPanels"></div>
+    </div>
+
+    <!-- SUB: PROMPT INDICATORS -->
+    <div class="sub-panel" id="trPrompt">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="btn sm" onclick="addPromptInd()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah</button>
+        <button class="btn sm" onclick="dlTableXlsx('tblPrompt','Prompt_Indicators')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Excel</button>
+      </div>
+      <div style="overflow-x:auto"><table class="tbl" id="tblPrompt"><thead><tr><th>Indikator</th><th>Satuan</th><th>Periode</th><th>Nilai</th><th>Sebelumnya</th><th>Perubahan</th><th></th></tr></thead><tbody id="tbPrompt"></tbody></table></div>
+      <div class="cgrid" style="margin-top:10px">
+        <div class="cbox"><div class="ct">Prompt Indicators — Perubahan</div><div class="cc tall"><canvas id="chPromptBar"></canvas></div></div>
+        <div class="cbox"><div class="ct">Prompt Indicators — Radar</div><div class="cc tall"><canvas id="chPromptRadar"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- SUB: ACTUAL VS BASELINE -->
+    <div class="sub-panel" id="trTarget">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="btn sm" onclick="addTarget()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah</button>
+        <button class="btn sm" onclick="dlTableXlsx('tblTarget','Actual_vs_Baseline')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Excel</button>
+      </div>
+      <div style="overflow-x:auto"><table class="tbl" id="tblTarget"><thead><tr><th>Indikator</th><th>Periode</th><th>Actual</th><th>Baseline</th><th>Gap</th><th>Status</th><th></th></tr></thead><tbody id="tbTarget"></tbody></table></div>
+      <div class="cgrid" style="margin-top:10px">
+        <div class="cbox"><div class="ct">Actual vs Baseline</div><div class="cc"><canvas id="chTarget"></canvas></div></div>
+        <div class="cbox"><div class="ct">Gap Analysis</div><div class="cc"><canvas id="chGap"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TAB 2: ANALISIS & PROYEKSI ===================== -->
+  <div class="tabp" id="tAnalysis">
+    <div class="sub-tabs">
+      <button class="sub-tab on" onclick="ssTab('apMLR',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> MLR Model & MQI</button>
+      <button class="sub-tab" onclick="ssTab('apScatter',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><circle cx="14" cy="7" r="1.5"/><circle cx="8" cy="15" r="1.5"/></svg> Scatter Plot</button>
+      <button class="sub-tab" onclick="ssTab('apDataProj',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Data Projection</button>
+      <button class="sub-tab" onclick="ssTab('apArima',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Individual ARIMA</button>
+      <button class="sub-tab" onclick="ssTab('apHistory',this)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Histori</button>
+    </div>
+
+    <!-- SUB: MLR MODEL & MQI -->
+    <div class="sub-panel on" id="apMLR">
+      <div class="panel">
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Multiple Linear Regression — Konfigurasi</h4>
+        <div class="shock-row">
+          <div class="form-group"><label>Sektor PDRB (Y)</label><select id="mlrSector" style="font-size:11px"></select></div>
+          <div class="form-group"><label>Transformasi Data</label><select id="mlrTransform" style="font-size:11px"><option value="none">Tanpa Transformasi</option><option value="pct" selected>Konversi ke % Growth</option><option value="log">Logaritma Natural</option></select></div>
+        </div>
+        <div style="margin:8px 0"><label style="font-size:10px;color:var(--tm);font-weight:600">Pilih Variabel Independen (X):</label></div>
+        <div id="mlrVarChecks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button class="btn pri" onclick="runMLR()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run MLR</button>
+          <button class="btn ai" onclick="getAImlr()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Insight</button>
+        </div>
+      </div>
+      <div id="mlrResults" style="display:none">
+        <div class="cgrid">
+          <div class="cbox">
+            <div class="ct">Koefisien Regresi</div>
+            <div style="overflow-x:auto"><table class="tbl" id="tblCoef"><thead><tr><th>Variabel</th><th>Koefisien (B)</th><th>Std Error</th><th>t-stat</th><th>p-value</th><th>VIF</th></tr></thead><tbody id="tbCoef"></tbody></table></div>
+          </div>
+          <div class="cbox">
+            <div class="ct">Model Quality Index (MQI)</div>
+            <div style="display:flex;align-items:center;gap:20px;margin-top:10px">
+              <div class="mqi-ring" id="mqiRing"></div>
+              <div style="flex:1"><table class="tbl" id="tblMQI"><thead><tr><th>Indikator</th><th>Hasil</th><th>Skor</th><th>Bobot</th><th>Tertimbang</th></tr></thead><tbody id="tbMQI"></tbody></table></div>
+            </div>
+          </div>
+        </div>
+        <div class="cgrid">
+          <div class="cbox"><div class="ct">Actual vs Fitted</div><div class="cc tall"><canvas id="chFitted"></canvas></div></div>
+          <div class="cbox"><div class="ct">Residual Plot</div><div class="cc tall"><canvas id="chResidual"></canvas></div></div>
+        </div>
+        <div class="cbox full" style="margin-bottom:10px"><div class="ct">Statistik Model</div><div id="mlrStatsWrap" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"></div></div>
+        <div id="mlrAIBox"></div>
+      </div>
+    </div>
+
+    <!-- SUB: SCATTER PLOT -->
+    <div class="sub-panel" id="apScatter">
+      <div class="panel">
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><circle cx="14" cy="7" r="1.5"/><circle cx="8" cy="15" r="1.5"/></svg> Scatter Plot — Indikator vs PDRB Sektor</h4>
+        <div class="shock-row t3">
+          <div class="form-group"><label>Sektor PDRB (Y)</label><select id="scatterSector" style="font-size:11px"></select></div>
+          <div class="form-group"><label>Indikator (X)</label><select id="scatterVar" style="font-size:11px"></select></div>
+          <div class="form-group"><label>&nbsp;</label><button class="btn pri" onclick="runScatter()" style="width:100%"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Plot</button></div>
+        </div>
+      </div>
+      <div class="cbox full" style="margin-bottom:10px"><div class="ct" id="scatterTitle"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><circle cx="14" cy="7" r="1.5"/><circle cx="8" cy="15" r="1.5"/></svg> Scatter Plot</div><div class="cc tall"><canvas id="chScatter"></canvas></div></div>
+      <div id="scatterStats" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+
+    <!-- SUB: DATA PROJECTION MLR -->
+    <div class="sub-panel" id="apDataProj">
+      <div class="panel">
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Data Projection — Shock via MLR</h4>
+        <p style="font-size:10px;color:var(--tm);margin-bottom:10px">Ubah nilai indikator untuk melihat dampak pada PDRB sektor menggunakan koefisien MLR. Jalankan MLR terlebih dahulu di tab "MLR Model & MQI".</p>
+        <div class="form-group"><label>Sektor (menggunakan model MLR terakhir)</label><div id="dpSectorLabel" style="font-size:12px;font-weight:700;color:var(--acc);margin-top:4px">—</div></div>
+        <div id="dpShockInputs" style="margin-top:10px"></div>
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <button class="btn pri" onclick="runDataProj()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Proyeksikan</button>
+          <button class="btn ai" onclick="getAIDataProj()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Insight</button>
+        </div>
+      </div>
+      <div id="dpResults" style="display:none">
+        <div class="cgrid">
+          <div class="cbox"><div class="ct">Proyeksi Dampak</div><div id="dpOutput"></div></div>
+          <div class="cbox"><div class="ct">Perbandingan</div><div class="cc"><canvas id="chDataProj"></canvas></div></div>
+        </div>
+        <div id="dpAIBox"></div>
+      </div>
+    </div>
+
+    <!-- SUB: INDIVIDUAL ARIMA -->
+    <div class="sub-panel" id="apArima">
+      <div class="panel">
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Individual ARIMA Projection</h4>
+        <p style="font-size:10px;color:var(--tm);margin-bottom:10px">Proyeksi data historis masing-masing indikator/PDRB sektor menggunakan ARIMA — tanpa melibatkan variabel lain.</p>
+        <div class="shock-row t3">
+          <div class="form-group"><label>Tipe Data</label><select id="arimaType" onchange="updateArimaSeriesOpts()" style="font-size:11px"><option value="pdrb">PDRB Sektor (ADHK)</option><option value="macro">Variabel Makro</option></select></div>
+          <div class="form-group"><label>Pilih Series</label><select id="arimaSeries" style="font-size:11px"></select></div>
+          <div class="form-group"><label>Langkah Proyeksi</label><input type="number" id="arimaSteps" value="3" min="1" max="10" style="font-size:11px"></div>
+        </div>
+        <div class="shock-row t3">
+          <div class="form-group"><label>Max p</label><input type="number" id="arimaP" value="2" min="1" max="5"></div>
+          <div class="form-group"><label>Max d</label><input type="number" id="arimaD" value="1" min="0" max="2"></div>
+          <div class="form-group"><label>Analytical Judgement (%)</label><input type="number" id="arimaAdj" value="0" step="0.5"></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button class="btn pri" onclick="runIndArima()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run ARIMA</button>
+          <button class="btn ai" onclick="getAIArima()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Insight</button>
+        </div>
+      </div>
+      <div id="arimaResults" style="display:none">
+        <div class="cgrid">
+          <div class="cbox"><div class="ct" id="arimaChTitle">ARIMA Projection</div><div class="cc tall"><canvas id="chArima"></canvas></div></div>
+          <div class="cbox"><div class="ct">Hasil Proyeksi</div><div id="arimaOutput"></div></div>
+        </div>
+        <div id="arimaAIBox"></div>
+      </div>
+    </div>
+
+    <!-- SUB: HISTORI -->
+    <div class="sub-panel" id="apHistory">
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <button class="btn sm" onclick="saveProjectionVersion()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan Versi</button>
+      </div>
+      <div id="projVersions"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TAB 3: SHOCK SIMULATION ===================== -->
+  <div class="tabp" id="tShock">
+    <div class="panel">
+      <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Shock Simulation — Multiple Linear Regression</h4>
+      <p style="font-size:10px;color:var(--tm);margin-bottom:10px">Simulasikan dampak perubahan variabel makro terhadap PDRB sektor menggunakan koefisien MLR. Jalankan MLR di Tab "Analisis & Proyeksi" terlebih dahulu.</p>
+      <div id="shockSectorLabel" style="font-size:12px;font-weight:700;color:var(--acc);margin-bottom:10px">—</div>
+      <div id="shockInputs"></div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button class="btn pri" onclick="runShock()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Simulasi</button>
+        <button class="btn sm" onclick="saveScenario()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan Skenario</button>
+        <button class="btn ai" onclick="getAIShock()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Insight</button>
+      </div>
+    </div>
+    <div id="shockResults" style="display:none">
+      <div class="cgrid">
+        <div class="cbox"><div class="ct">Hasil Simulasi</div><div id="shockOutput"></div></div>
+        <div class="cbox"><div class="ct">Before vs After</div><div class="cc tall"><canvas id="chShock"></canvas></div></div>
+      </div>
+      <div id="shockAIBox"></div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="ct" style="margin-bottom:8px">Skenario Tersimpan</div>
+      <div id="scenarioList"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TAB 4: IDENTIFIKASI RISIKO ===================== -->
+  <div class="tabp" id="tRisk">
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn pri" onclick="openRiskModal(-1)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah Risiko</button>
+      <button class="btn sm" onclick="dlTableXlsx('tblRisks','Risk_Register')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Excel</button>
+      <select id="riskCatFilter" onchange="renderRisks()" style="padding:5px 8px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);border-radius:6px;font-size:10px;font-family:inherit"><option value="all">Semua Kategori</option></select>
+    </div>
+    <div class="cgrid">
+      <div>
+        <div style="overflow-x:auto"><table class="tbl" id="tblRisks"><thead><tr><th>No</th><th>Risiko</th><th>Kategori</th><th>L</th><th>I</th><th>Skor</th><th>Status</th><th></th></tr></thead><tbody id="tbRisks"></tbody></table></div>
+      </div>
+      <div>
+        <div class="cbox" style="margin-bottom:10px"><div class="ct">Risk Matrix (5x5)</div><div id="riskMatrixWrap"></div></div>
+        <div class="cbox"><div class="ct">Distribusi Risiko per Kategori</div><div class="cc"><canvas id="chRiskDist"></canvas></div></div>
+      </div>
+    </div>
+    <div class="cgrid">
+      <div class="cbox"><div class="ct">Risk by Impact Level</div><div class="cc"><canvas id="chRiskImpact"></canvas></div></div>
+      <div class="cbox"><div class="ct">Risk Balance (Mitigated vs Unmitigated)</div><div class="cc"><canvas id="chRiskBal"></canvas></div></div>
+    </div>
+  </div>
+</div><!-- end wrap -->
+
+<!-- Modal: Tambah Komponen Tracking -->
+<div class="modal-bg" id="addTrackingModal" onclick="if(event.target===this)closeModal('addTrackingModal')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="margin:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:6px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Tambah Komponen PDRB</h3>
+      <button class="btn xs" onclick="closeModal('addTrackingModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label>ID Sektor (unik)</label><input id="trkAddId" placeholder="Mis: S1"></div>
+      <div><label>Nama Singkat</label><input id="trkAddName" placeholder="Mis: Pariwisata"></div>
+    </div>
+    <label>Nama Lengkap Lapangan Usaha</label><input id="trkAddFull" placeholder="Mis: Penyediaan Akomodasi & Makan Minum">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+      <div><label>Realisasi TW Sblmnya (%)</label><input id="trkAddReal" type="number" step="0.01" value="0"></div>
+      <div><label>Baseline TW Berjalan (%)</label><input id="trkAddBase" type="number" step="0.01" value="0"></div>
+      <div><label>Tracking Sebelumnya (%)</label><input id="trkAddPrev" type="number" step="0.01" value="0"></div>
+      <div><label>Tracking Terkini (%)</label><input id="trkAddNow" type="number" step="0.01" value="0"></div>
+    </div>
+    <label>Indikator Utama</label><input id="trkAddInd" placeholder="Mis: Wisman, TPK, kredit Akmamin">
+    <label>Asesmen Awal</label><textarea id="trkAddAsm" placeholder="Opsional — diisi analis"></textarea>
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <button class="btn pri" onclick="addTrackingRow()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah</button>
+      <button class="btn" onclick="closeModal('addTrackingModal')">Batal</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODALS -->
+<div class="modal-bg" id="uploadModal" onclick="if(event.target===this)closeModal('uploadModal')">
+  <div class="modal">
+    <h3>Upload Data</h3>
+    <p style="font-size:11px;color:var(--tm);margin-bottom:10px">Upload file Excel (.xlsx) untuk mengisi data PDRB, Variabel Makro, atau Prompt Indicators.</p>
+    <input type="file" accept=".xlsx,.csv" id="fileInput" style="margin:10px 0">
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="handleUpload()">Proses</button><button class="btn" onclick="closeModal('uploadModal')">Tutup</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="addIndModal" onclick="if(event.target===this)closeModal('addIndModal')">
+  <div class="modal">
+    <h3>Tambah Indikator</h3>
+    <label>Sektor</label><select id="addSec"></select>
+    <label>Nama</label><input id="addNm">
+    <label>Satuan</label><input id="addUn" value="% yoy">
+    <label>Data (koma)</label><input id="addDt" placeholder="1,2,3,4,...">
+    <label>Elastisitas</label><input id="addEl" type="number" value="0.05" step="0.01">
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="addIndicator()">Simpan</button><button class="btn" onclick="closeModal('addIndModal')">Batal</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="editIndModal" onclick="if(event.target===this)closeModal('editIndModal')">
+  <div class="modal">
+    <h3>Edit Indikator</h3>
+    <input type="hidden" id="edSecId"><input type="hidden" id="edIdx">
+    <label>Nama</label><input id="edNm">
+    <label>Satuan</label><input id="edUn">
+    <label>Elastisitas</label><input id="edEl" type="number" step="0.01">
+    <label>Data (koma)</label><input id="edDt">
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="saveEditInd()">Simpan</button><button class="btn" onclick="closeModal('editIndModal')">Batal</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="riskModal" onclick="if(event.target===this)closeModal('riskModal')">
+  <div class="modal">
+    <h3 id="riskModalTitle">Tambah Risiko</h3>
+    <input type="hidden" id="riskIdx" value="-1">
+    <label>Nama Risiko</label><input id="rName">
+    <label>Kategori</label><select id="rCat"></select>
+    <label>Likelihood (1-5)</label><input id="rLike" type="number" min="1" max="5" value="3">
+    <label>Impact (1-5)</label><input id="rImp" type="number" min="1" max="5" value="3">
+    <label>Trigger</label><input id="rTrig">
+    <label>Mitigasi</label><textarea id="rMit"></textarea>
+    <label>PIC</label><input id="rPIC">
+    <label>Status</label><select id="rSts"><option>Open</option><option>Mitigated</option><option>Closed</option><option>Monitoring</option></select>
+    <label>Catatan</label><textarea id="rNotes"></textarea>
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="saveRisk()">Simpan</button><button class="btn dng" onclick="deleteRisk()">Hapus</button><button class="btn" onclick="closeModal('riskModal')">Batal</button></div>
+  </div>
+</div>
+<script>
+
+// SVG Icon helper — white icons for all buttons
+const ICO = {
+  upload: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  download: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  image: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+  save: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  plus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  excel: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
+  reset: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 105.64-11.36L1 10"/></svg>',
+  trash: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>',
+  edit: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  ai: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg>',
+  chart: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  tracking: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+  analysis: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+  shock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  risk: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  explore: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+  indicator: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 118 2.83"/><path d="M22 12A10 10 0 0012 2v10z"/></svg>',
+  target: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  run: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  scatter: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/><circle cx="14" cy="7" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="17" cy="10" r="1.5"/></svg>',
+  history: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  close: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+};
+function ico(name,sz){return ICO[name]||'';}
+
+// =========================================================================
+// DATA CONSTANTS
+// =========================================================================
+const YEARS=['2020','2021','2022','2023','2024'];
+
+const SECTORS=[
+  {id:'I',name:'Akmamin',full:'Penyediaan Akomodasi & Makan Minum',adhk:[23902.9,21460.2,24441.9,28390.6,31783.7],share:18.90,indicators:[{name:'Wisman Australia',unit:'% yoy',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[15,3,-8,18,10,9,3,2,2,4,4,3],elasticity:0.15},{name:'Wisman Tiongkok',unit:'% yoy',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[63,-27,4,28,40,33,24,23,9,26,24,17],elasticity:0.12},{name:'Kredit Akmamin',unit:'% yoy',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[13.25,10.79,6.49,5.11,3.55,1.58,2.32,4.38,11.53,7.58,9.88,9.63],elasticity:0.08}]},
+  {id:'A',name:'Pertanian',full:'Pertanian, Kehutanan & Perikanan',adhk:[21269.2,21338.5,21157.3,21039.3,21579.8],share:12.83,indicators:[{name:'NTP Bali',unit:'Indeks',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[103.02,103.37,104.14,103.80,103.02,128.98,101.69,98.95,99.44,100.04,101.98,103.45],elasticity:0.02}]},
+  {id:'F',name:'Konstruksi',full:'Konstruksi',adhk:[15856.0,15843.0,16436.6,16583.5,16887.6],share:10.04,indicators:[{name:'Semen',unit:'% yoy',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[6,13,9,32,17,9,6,30,12,12,0,0],elasticity:0.04}]},
+  {id:'G',name:'Perdagangan',full:'Perdagangan Besar & Eceran',adhk:[14219.2,14016.1,14809.7,15609.6,16230.6],share:9.65,indicators:[]},
+  {id:'J',name:'Infokom',full:'Informasi dan Komunikasi',adhk:[12370,12710,12630,12850,13100],share:7.79,indicators:[]},
+  {id:'C',name:'Industri',full:'Industri Pengolahan',adhk:[9694.8,9701.5,10240.4,10470.0,11003.8],share:6.54,indicators:[]},
+  {id:'H',name:'Transportasi',full:'Transportasi dan Pergudangan',adhk:[8062.8,6638.3,8071.3,10110.8,10713.8],share:6.37,indicators:[{name:'Pax Internasional',unit:'orang',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],values:[602225,491689,511582,663360,651729,660479,741339,714910,671292,638943,533210,623853],elasticity:0.10}]},
+  {id:'O',name:'Pemerintahan',full:'Administrasi Pemerintahan & Jamsos',adhk:[8920,8970,8630,8530,9150],share:5.44,indicators:[]},
+  {id:'P',name:'Pendidikan',full:'Jasa Pendidikan',adhk:[8910,8980,8980,8970,9090],share:5.41,indicators:[]},
+  {id:'K',name:'Keuangan',full:'Jasa Keuangan dan Asuransi',adhk:[6456.7,6244.5,6750.3,7651.3,8805.0],share:5.23,indicators:[]},
+  {id:'L',name:'Real Estate',full:'Real Estate',adhk:[7500,7540,7710,7750,7890],share:4.69,indicators:[]},
+  {id:'Q',name:'Kesehatan',full:'Jasa Kesehatan',adhk:[4040,4260,4310,4410,4500],share:2.68,indicators:[]},
+  {id:'R',name:'Jasa Lainnya',full:'Jasa Lainnya',adhk:[2550,2500,2740,2960,3140],share:1.87,indicators:[]},
+  {id:'MN',name:'Jasa Perusahaan',full:'Jasa Perusahaan',adhk:[1730,1680,1820,1940,2080],share:1.24,indicators:[]},
+  {id:'B',name:'Pertambangan',full:'Pertambangan & Penggalian',adhk:[1360,1360,1420,1440,1460],share:0.87,indicators:[]},
+  {id:'D',name:'Listrik Gas',full:'Pengadaan Listrik & Gas',adhk:[280,260,310,350,390],share:0.23,indicators:[]},
+  {id:'E',name:'Air Sampah',full:'Pengadaan Air & Pengelolaan Sampah',adhk:[330,320,320,330,330],share:0.20,indicators:[]}
+];
+
+let MACRO=[
+  {id:'kredit',name:'Pertumbuhan Kredit',unit:'% yoy',values:[-1.5,-4.8,3.2,7.1,8.4]},
+  {id:'inflasi',name:'Inflasi',unit:'% yoy',values:[1.49,1.58,5.52,2.99,2.54]},
+  {id:'kurs',name:'Kurs USD/IDR',unit:'Rp (000)',values:[14.55,14.27,15.56,15.39,16.15]},
+  {id:'wisman',name:'Wisman Bali',unit:'Juta org',values:[1.05,0.05,2.15,4.96,6.30]},
+  {id:'investasi',name:'Investasi (PMTB)',unit:'% yoy',values:[-9.8,-3.2,5.1,8.3,7.0]}
+];
+
+let PROMPT_IND=[
+  {name:'Kunjungan Wisman',unit:'Juta org',period:'2024',value:6.30,prev:4.96},
+  {name:'Penumpang Bandara',unit:'Juta org',period:'2024',value:24.5,prev:22.1},
+  {name:'Tingkat Penghunian Kamar',unit:'%',period:'Des 2024',value:62.5,prev:58.3},
+  {name:'Rata-rata Lama Menginap',unit:'Hari',period:'Des 2024',value:2.85,prev:2.78},
+  {name:'Indeks Keyakinan Konsumen',unit:'Indeks',period:'Des 2024',value:124.3,prev:121.8},
+  {name:'Penjualan Eceran',unit:'% yoy',period:'Des 2024',value:5.2,prev:4.8},
+  {name:'Transaksi QRIS',unit:'Rp Triliun',period:'2024',value:3.8,prev:2.1},
+  {name:'Kredit Konsumsi',unit:'% yoy',period:'Des 2024',value:9.2,prev:7.8},
+  {name:'Kredit Investasi',unit:'% yoy',period:'Des 2024',value:6.5,prev:5.9},
+  {name:'Kredit Modal Kerja',unit:'% yoy',period:'Des 2024',value:7.1,prev:6.4},
+  {name:'PMA',unit:'USD Juta',period:'2024',value:850,prev:720},
+  {name:'PMDN',unit:'Rp Triliun',period:'2024',value:4.2,prev:3.6},
+  {name:'Penjualan Semen',unit:'% yoy',period:'Des 2024',value:8.5,prev:6.2},
+  {name:'Konsumsi Listrik',unit:'% yoy',period:'Des 2024',value:4.8,prev:4.3},
+  {name:'Ekspor',unit:'USD Juta',period:'2024',value:620,prev:580},
+  {name:'Impor',unit:'USD Juta',period:'2024',value:490,prev:450}
+];
+
+let TARGET_DATA=[
+  {indicator:'Pertumbuhan PDRB',period:'Q1-2025',actual:5.52,baseline:5.35,status:'On Track'},
+  {indicator:'Pertumbuhan PDRB',period:'2024',actual:5.48,baseline:5.40,status:'On Track'},
+  {indicator:'Inflasi',period:'Jan 2025',actual:2.54,baseline:2.60,status:'On Track'},
+  {indicator:'Inflasi',period:'2024',actual:2.54,baseline:2.80,status:'On Track'}
+];
+
+let QL=['20Q1','20Q2','20Q3','20Q4','21Q1','21Q2','21Q3','21Q4','22Q1','22Q2','22Q3','22Q4','23Q1','23Q2','23Q3','23Q4','24Q1','24Q2','24Q3','24Q4','25Q1'];
+let BQ=[1.08,-12.21,-5.87,-3.06,-0.58,2.83,3.68,4.09,1.48,3.27,5.02,4.67,4.33,5.95,5.12,5.52,5.42,5.52,5.63,5.35,5.52];
+let NQ=[2.97,-5.32,-3.49,-2.19,-0.74,7.07,3.51,5.02,5.01,5.44,5.72,5.01,5.11,5.17,4.94,5.05,5.11,5.05,4.95,5.02,4.87];
+
+const RISK_CATS=['Global','Nasional','Pariwisata','Konsumsi','Investasi','Fiskal','Inflasi Pangan','Cuaca & Bencana','Infrastruktur & Konektivitas','SSK'];
+
+let RISKS=[
+  {name:'Resesi Global',cat:'Global',like:2,impact:4,trigger:'GDP US/EU negatif',mit:'Diversifikasi pasar wisman',pic:'Tim Moneter',status:'Monitoring',notes:''},
+  {name:'Geo-politik',cat:'Global',like:3,impact:4,trigger:'Konflik major',mit:'Monitor supply chain',pic:'Tim Moneter',status:'Open',notes:''},
+  {name:'Penurunan Wisman',cat:'Pariwisata',like:3,impact:5,trigger:'Travel advisory/pandemi',mit:'Promosi pasar alternatif',pic:'Dispar Bali',status:'Open',notes:''},
+  {name:'Inflasi Pangan',cat:'Inflasi Pangan',like:3,impact:3,trigger:'El Nino/La Nina',mit:'Operasi pasar TPID',pic:'TPID Bali',status:'Monitoring',notes:''},
+  {name:'Kredit Macet',cat:'SSK',like:2,impact:3,trigger:'NPL > 5%',mit:'Pengawasan bank',pic:'OJK Bali',status:'Monitoring',notes:''},
+  {name:'Erupsi Gunung Agung',cat:'Cuaca & Bencana',like:2,impact:5,trigger:'Aktivitas vulkanik',mit:'Early warning, evakuasi',pic:'BPBD Bali',status:'Monitoring',notes:''},
+  {name:'Perlambatan Investasi',cat:'Investasi',like:3,impact:3,trigger:'PMI < 50',mit:'Insentif fiskal daerah',pic:'DPMPTSP',status:'Open',notes:''},
+  {name:'Kenaikan Harga BBM',cat:'Nasional',like:3,impact:4,trigger:'Kebijakan subsidi',mit:'Bantuan sosial',pic:'Pemprov',status:'Monitoring',notes:''},
+  {name:'Pelemahan Rupiah',cat:'Global',like:3,impact:3,trigger:'DXY >110',mit:'Intervensi valas',pic:'Tim Moneter',status:'Open',notes:''},
+  {name:'Defisit Fiskal Daerah',cat:'Fiskal',like:2,impact:3,trigger:'PAD < target',mit:'Optimalisasi pajak',pic:'Bapenda Bali',status:'Monitoring',notes:''}
+];
+
+// Tracking period config
+const TRACK_PERIOD = {
+  twBerjalan: 'Q2-2025',
+  twSebelumnya: 'Q1-2025',
+  threshold: 0.15 // pp threshold for "Stabil"
+};
+
+// Sector-to-indicator mapping (from PDF spec)
+const SECTOR_INDICATORS = {
+  'A': 'Produksi padi, luas panen, NTP, perikanan',
+  'B': 'Indikator pertambangan/penggalian',
+  'C': 'Listrik industri, produksi industri',
+  'D': 'Penjualan dan konsumsi listrik',
+  'E': 'Indikator utilitas terkait',
+  'F': 'Penjualan semen, proyek, kredit konstruksi',
+  'G': 'Penjualan kendaraan, perdagangan, kredit',
+  'H': 'Penumpang pesawat, arus barang',
+  'I': 'Wisman, TPK, rata-rata menginap, kredit Akmamin',
+  'J': 'Pertumbuhan data/internet, belanja TIK',
+  'K': 'Kredit, DPK, suku bunga, rasio NPL',
+  'MN': 'Jasa konsultasi, outsourcing',
+  'L': 'Kredit properti, transaksi properti',
+  'O': 'Belanja pemerintah, realisasi APBD',
+  'P': 'Jumlah siswa/mahasiswa, belanja pendidikan',
+  'Q': 'Kunjungan RS, klaim BPJS',
+  'R': 'Event budaya, kunjungan objek wisata'
+};
+
+// Tracking data per sector
+let TRACKING_DATA = [
+  {id:'TOTAL',name:'PDRB Bali',full:'PDRB Bali (Agregat)',realPrev:5.52,baseline:5.30,trkPrev:5.25,trkNow:5.31,indicators:'Composite seluruh sektor',asesmen:'Asesmen agregat ekonomi Bali',pendorong:[],penahan:[],isTotal:true},
+  {id:'A',name:'Pertanian',full:'Pertanian, Kehutanan & Perikanan',realPrev:2.10,baseline:2.20,trkPrev:2.15,trkNow:2.18,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'B',name:'Pertambangan',full:'Pertambangan & Penggalian',realPrev:1.50,baseline:1.60,trkPrev:1.55,trkNow:1.58,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'C',name:'Industri',full:'Industri Pengolahan',realPrev:5.10,baseline:5.00,trkPrev:4.95,trkNow:5.05,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'D',name:'Listrik Gas',full:'Pengadaan Listrik & Gas',realPrev:6.20,baseline:6.00,trkPrev:5.80,trkNow:6.10,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'E',name:'Air Sampah',full:'Pengadaan Air & Pengelolaan Limbah',realPrev:3.50,baseline:3.40,trkPrev:3.35,trkNow:3.42,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'F',name:'Konstruksi',full:'Konstruksi',realPrev:1.83,baseline:2.00,trkPrev:1.90,trkNow:1.95,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'G',name:'Perdagangan',full:'Perdagangan Besar & Eceran',realPrev:3.98,baseline:4.10,trkPrev:4.00,trkNow:4.05,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'H',name:'Transportasi',full:'Transportasi & Pergudangan',realPrev:5.96,baseline:6.00,trkPrev:5.80,trkNow:5.90,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'I',name:'Akmamin',full:'Penyediaan Akomodasi & Makan Minum',realPrev:11.96,baseline:10.50,trkPrev:10.80,trkNow:11.20,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'J',name:'Infokom',full:'Informasi & Komunikasi',realPrev:1.72,baseline:2.00,trkPrev:1.90,trkNow:1.85,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'K',name:'Keuangan',full:'Jasa Keuangan & Asuransi',realPrev:15.09,baseline:12.00,trkPrev:12.50,trkNow:13.00,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'L',name:'Real Estate',full:'Real Estate',realPrev:1.81,baseline:2.00,trkPrev:1.90,trkNow:1.95,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'MN',name:'Jasa Perusahaan',full:'Jasa Perusahaan',realPrev:7.22,baseline:6.50,trkPrev:6.80,trkNow:7.00,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'O',name:'Pemerintahan',full:'Administrasi Pemerintahan & Jamsos',realPrev:7.27,baseline:6.00,trkPrev:6.20,trkNow:6.50,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'P',name:'Pendidikan',full:'Jasa Pendidikan',realPrev:1.34,baseline:1.50,trkPrev:1.40,trkNow:1.45,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'Q',name:'Kesehatan',full:'Jasa Kesehatan',realPrev:2.04,baseline:2.50,trkPrev:2.30,trkNow:2.40,indicators:'',asesmen:'',pendorong:[],penahan:[]},
+  {id:'R',name:'Jasa Lainnya',full:'Jasa Lainnya',realPrev:6.08,baseline:5.50,trkPrev:5.60,trkNow:5.70,indicators:'',asesmen:'',pendorong:[],penahan:[]}
+];
+
+// Auto-fill indicators from mapping
+TRACKING_DATA.forEach(t=>{
+  if(!t.indicators && SECTOR_INDICATORS[t.id]){
+    t.indicators = SECTOR_INDICATORS[t.id];
+  }
+});
+
+// (Asesmen Agregat removed per user request)
+
+// Dynamic KPI generation from tracking data
+function generateKPIs(){
+  const total = TRACKING_DATA.find(t=>t.isTotal);
+  if(!total) return;
+  const dev = total.trkNow - total.baseline;
+  const devAbs = Math.abs(dev);
+  const statusTrk = dev > TRACK_PERIOD.threshold ? 'Bias Atas' : dev < -TRACK_PERIOD.threshold ? 'Bias Bawah' : 'On Track';
+  const deltaMom = total.trkNow - total.realPrev;
+  const momentum = deltaMom > TRACK_PERIOD.threshold ? 'Meningkat' : deltaMom < -TRACK_PERIOD.threshold ? 'Melambat' : 'Stabil';
+  const lastNas = NQ[NQ.length-1];
+
+  KPI_DATA = [
+    {label:'PDRB Bali '+TRACK_PERIOD.twSebelumnya, value:fmt(total.realPrev,2)+'%', sub:'Realisasi yoy', cls:'b'},
+    {label:'Pertumbuhan Nasional', value:fmt(lastNas,2)+'%', sub:QL[QL.length-1]+' yoy', cls:'p'},
+    {label:'Baseline '+TRACK_PERIOD.twBerjalan, value:fmt(total.baseline,2)+'%', sub:'Proyeksi periode berjalan', cls:'c'},
+    {label:'Tracking Terkini', value:fmt(total.trkNow,2)+'%', sub:'Deviasi: '+(dev>=0?'+':'')+fmt(dev,2)+' pp', cls:dev>=0?'g':'r'},
+    {label:'Status Tracking', value:statusTrk, sub:statusTrk==='On Track'?'Dalam rentang baseline':statusTrk==='Bias Atas'?'Di atas baseline':'Di bawah baseline', cls:statusTrk==='On Track'?'b':statusTrk==='Bias Atas'?'g':'r'},
+    {label:'Momentum', value:momentum, sub:momentum==='Meningkat'?'Akselerasi':'Stabil/melambat', cls:momentum==='Meningkat'?'g':momentum==='Stabil'?'b':'r'}
+  ];
+  renderKPIs();
+}
+
+let KPI_DATA=[
+  {label:'PDRB Bali 2024',value:'Rp 168,18 T',sub:'ADHK 2010',cls:'b'},
+  {label:'Growth Q1-25',value:'5.52%',sub:'yoy | Nas 4.87%',cls:'g'},
+  {label:'Inflasi Jan 25',value:'2.54%',sub:'target 1.5-3.5%',cls:'a'},
+  {label:'Sektor',value:'17',sub:'Lapangan usaha',cls:'c'},
+  {label:'Wisman 2024',value:'6.3 jt',sub:'Ngurah Rai',cls:'r'},
+  {label:'Kredit 2024',value:'Rp 72.8 T',sub:'yoy +7.2%',cls:'p'}
+];
+
+// MLR state
+let mlrModel=null; // {sector, coefs, intercept, fitted, residuals, stats, selectedVars, transform}
+let PROJ_VERSIONS=[];
+let SCENARIOS=[];
+let charts={};
+
+// =========================================================================
+// UTILITY FUNCTIONS
+// =========================================================================
+function stab(id,el){document.querySelectorAll('.tabp').forEach(t=>t.classList.remove('on'));document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));document.getElementById(id).classList.add('on');el.classList.add('on')}
+function ssTab(id,el){const parent=el.closest('.tabp');parent.querySelectorAll('.sub-panel').forEach(t=>t.classList.remove('on'));parent.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('on'));document.getElementById(id).classList.add('on');el.classList.add('on')}
+function openModal(id){document.getElementById(id).classList.add('on')}
+function closeModal(id){document.getElementById(id).classList.remove('on')}
+function fmt(v,d=2){if(v==null||isNaN(v))return'-';return Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function pct(a,b){return b?((a-b)/Math.abs(b)*100):0}
+function dlChart(canvasId){const c=document.getElementById(canvasId);if(!c)return;const a=document.createElement('a');a.download=canvasId+'.png';a.href=c.toDataURL('image/png');a.click()}
+function downloadAllCharts(){Object.keys(charts).forEach(k=>{if(charts[k]&&charts[k].canvas)dlChart(charts[k].canvas.id)})}
+function dlTableXlsx(tblId,name){const t=document.getElementById(tblId);if(!t)return;const wb=XLSX.utils.table_to_book(t,{sheet:'Data'});XLSX.writeFile(wb,name+'.xlsx')}
+function downloadAllData(){const wb=XLSX.utils.book_new();const ws1=[];ws1.push(['Sektor','2020','2021','2022','2023','2024','Share']);SECTORS.forEach(s=>{ws1.push([s.full,...s.adhk,s.share])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws1),'PDRB_Sektor');const ws2=[];ws2.push(['Variabel','2020','2021','2022','2023','2024']);MACRO.forEach(m=>{ws2.push([m.name,...m.values])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws2),'Variabel_Makro');XLSX.writeFile(wb,'SIGMA_Data_Export.xlsx')}
+function mkChart(id,cfg){if(charts[id]){charts[id].destroy()}const ctx=document.getElementById(id);if(!ctx)return null;charts[id]=new Chart(ctx,cfg);return charts[id]}
+const COLORS=['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f43f5e','#10b981','#6366f1','#ec4899','#14b8a6','#f97316','#a855f7','#0ea5e9','#84cc16','#e11d48','#7c3aed'];
+function handleUpload(){const f=document.getElementById('fileInput').files[0];if(!f)return alert('Pilih file');const r=new FileReader();r.onload=function(e){try{const wb=XLSX.read(e.target.result,{type:'array'});const names=wb.SheetNames;alert('Sheet ditemukan: '+names.join(', ')+'\nData berhasil dibaca. Silakan copy ke variabel yang sesuai.');closeModal('uploadModal')}catch(err){alert('Error: '+err.message)}};r.readAsArrayBuffer(f)}
+
+// =========================================================================
+// KPI
+// =========================================================================
+function renderKPIs(){const w=document.getElementById('kpiWrap');w.innerHTML='';KPI_DATA.forEach((k,i)=>{w.innerHTML+=`<div class="kpi ${k.cls}" onclick="editKPI(${i})"><div class="kpi-lb">${k.label}</div><div class="kpi-v">${k.value}</div><div class="kpi-s">${k.sub}</div></div>`})}
+function editKPI(i){const k=KPI_DATA[i];const nv=prompt('Edit value:',k.value);if(nv!==null){k.value=nv;const ns=prompt('Edit sub:',k.sub);if(ns!==null)k.sub=ns;renderKPIs()}}
+
+// =========================================================================
+// OVERVIEW CHARTS
+// =========================================================================
+function renderQTable(){const tb=document.getElementById('tbQtr');if(!tb)return;tb.innerHTML='';QL.forEach((q,i)=>{tb.innerHTML+=`<tr><td>${q}</td><td><input type="number" value="${BQ[i]}" step="0.01" onchange="BQ[${i}]=+this.value;refreshOvCharts()"></td><td><input type="number" value="${NQ[i]}" step="0.01" onchange="NQ[${i}]=+this.value;refreshOvCharts()"></td><td><button class="btn xs dng" onclick="deleteQRow(${i})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></td></tr>`})}
+function addQuarterRow(){const p=prompt('Periode (mis: 25Q2):');if(!p)return;const b=parseFloat(prompt('Bali (%):'));const n=parseFloat(prompt('Nasional (%):'));if(isNaN(b))return;QL.push(p);BQ.push(b);NQ.push(isNaN(n)?0:n);renderQTable();refreshOvCharts()}
+function deleteQRow(i){QL.splice(i,1);BQ.splice(i,1);NQ.splice(i,1);renderQTable();refreshOvCharts()}
+
+function refreshOvCharts(){
+  mkChart('chBaliNas',{type:'line',data:{labels:QL,datasets:[{label:'Bali',data:BQ,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',fill:true,tension:.3,pointRadius:2},{label:'Nasional',data:NQ,borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.05)',fill:true,tension:.3,pointRadius:2,borderDash:[5,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  // PDRB Growth
+  const totalAdhk=YEARS.map((_,i)=>SECTORS.reduce((s,sec)=>s+sec.adhk[i],0));
+  const growth=totalAdhk.map((v,i)=>i===0?0:((v-totalAdhk[i-1])/totalAdhk[i-1]*100));
+  mkChart('chGrowth',{type:'bar',data:{labels:YEARS,datasets:[{label:'Growth %',data:growth,backgroundColor:growth.map(g=>g>=0?'rgba(34,197,94,.7)':'rgba(239,68,68,.7)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  // Sector bar (2024)
+  const sorted=[...SECTORS].sort((a,b)=>b.adhk[4]-a.adhk[4]);
+  mkChart('chSectorBar',{type:'bar',data:{labels:sorted.map(s=>s.name),datasets:[{label:'PDRB 2024 (Miliar)',data:sorted.map(s=>s.adhk[4]),backgroundColor:sorted.map((_,i)=>COLORS[i%COLORS.length]),borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{display:false}}}}});
+
+  // Top 5
+  const top5=sorted.slice(0,5);
+  mkChart('chTop5',{type:'doughnut',data:{labels:top5.map(s=>s.name),datasets:[{data:top5.map(s=>s.share),backgroundColor:COLORS.slice(0,5),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8896b3',font:{size:9}}}}}});
+
+  // Sector growth 2023-2024
+  const sg=SECTORS.map(s=>({name:s.name,g:((s.adhk[4]-s.adhk[3])/s.adhk[3]*100)})).sort((a,b)=>b.g-a.g);
+  mkChart('chSectorGrowth',{type:'bar',data:{labels:sg.map(s=>s.name),datasets:[{label:'Growth %',data:sg.map(s=>s.g),backgroundColor:sg.map(s=>s.g>=0?'rgba(34,197,94,.7)':'rgba(239,68,68,.7)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:7},maxRotation:45},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+}
+
+// =========================================================================
+// TRACKING TABLE & CHARTS
+// =========================================================================
+function calcTrackingFields(t){
+  const perubahan = t.trkNow - t.trkPrev;
+  const deltaArah = t.trkNow - t.realPrev;
+  const deviasi = t.trkNow - t.baseline;
+  const th = TRACK_PERIOD.threshold;
+  const arah = deltaArah > th ? 'Meningkat' : deltaArah < -th ? 'Melambat' : 'Stabil';
+  const status = deviasi > th ? 'Bias Atas' : deviasi < -th ? 'Bias Bawah' : 'On Track';
+  return {perubahan, deltaArah, deviasi, arah, status};
+}
+
+function renderTrackingTable(){
+  const tb = document.getElementById('tbTracking');
+  tb.innerHTML = '';
+  TRACKING_DATA.forEach((t,i)=>{
+    const f = calcTrackingFields(t);
+    const arahCls = f.arah==='Meningkat'?'up':f.arah==='Stabil'?'stable':'down';
+    const arahIcon = f.arah==='Meningkat'?'↑':f.arah==='Stabil'?'→':'↓';
+    const stsCls = f.status==='Bias Atas'?'bias-up':f.status==='On Track'?'on-trk':'bias-dn';
+    const stsIcon = f.status==='Bias Atas'?'▲':f.status==='On Track'?'▶':'▼';
+    const rowCls = t.isTotal ? 'row-total' : '';
+    const delBtn = t.isTotal ? '' : `<button class="btn xs dng" title="Hapus" onclick="event.stopPropagation();deleteTrackingRow(${i})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>`;
+    tb.innerHTML += `<tr class="${rowCls}">
+      <td style="font-weight:${t.isTotal?'800':'600'};font-size:${t.isTotal?'11px':'10px'}">${t.isTotal?t.name:t.full}</td>
+      <td><input class="inp-sm" type="number" step="0.01" value="${t.realPrev}" onchange="TRACKING_DATA[${i}].realPrev=+this.value;refreshTracking()"></td>
+      <td><input class="inp-sm" type="number" step="0.01" value="${t.baseline}" onchange="TRACKING_DATA[${i}].baseline=+this.value;refreshTracking()"></td>
+      <td style="color:var(--tm)">${fmt(t.trkPrev,2)}</td>
+      <td><input class="inp-sm" type="number" step="0.01" value="${t.trkNow}" onchange="TRACKING_DATA[${i}].trkNow=+this.value;refreshTracking()" style="color:var(--acc);font-weight:700"></td>
+      <td style="color:${f.perubahan>=0?'var(--grn)':'var(--red)'};font-weight:600">${f.perubahan>=0?'+':''}${fmt(f.perubahan,2)}</td>
+      <td><span class="arah-tag ${arahCls}">${arahIcon} ${f.arah}</span></td>
+      <td><span class="status-trk ${stsCls}">${stsIcon} ${f.status}</span></td>
+      <td><input class="inp-lg" value="${t.indicators||''}" placeholder="Diisi analis..." onchange="TRACKING_DATA[${i}].indicators=this.value" style="min-width:140px"></td>
+      <td><input class="inp-lg" value="${t.asesmen||''}" placeholder="Diisi analis..." onchange="TRACKING_DATA[${i}].asesmen=this.value" style="min-width:120px"></td>
+      <td>${delBtn}</td>
+    </tr>`;
+  });
+}
+
+function refreshTracking(){
+  renderTrackingTable();
+  generateKPIs();
+  renderActualBaselineChart();
+  renderSelisihChart();
+}
+
+function resetTrackingToModel(){
+  if(!confirm('Reset tracking ke nilai default model?')) return;
+  TRACKING_DATA.forEach(t=>{
+    t.trkPrev = t.trkNow;
+  });
+  refreshTracking();
+}
+
+function addTrackingRow(){
+  const id = document.getElementById('trkAddId').value.trim();
+  const name = document.getElementById('trkAddName').value.trim();
+  const full = document.getElementById('trkAddFull').value.trim();
+  if(!id||!name||!full) return alert('ID, Nama, dan Nama Lengkap wajib diisi');
+  if(TRACKING_DATA.find(t=>t.id===id)) return alert('ID sudah ada: '+id);
+  TRACKING_DATA.push({
+    id, name, full,
+    realPrev: +document.getElementById('trkAddReal').value||0,
+    baseline: +document.getElementById('trkAddBase').value||0,
+    trkPrev: +document.getElementById('trkAddPrev').value||0,
+    trkNow: +document.getElementById('trkAddNow').value||0,
+    indicators: document.getElementById('trkAddInd').value.trim(),
+    asesmen: document.getElementById('trkAddAsm').value.trim(),
+    pendorong:[], penahan:[]
+  });
+  closeModal('addTrackingModal');
+  // Reset form
+  ['trkAddId','trkAddName','trkAddFull','trkAddInd','trkAddAsm'].forEach(id=>document.getElementById(id).value='');
+  ['trkAddReal','trkAddBase','trkAddPrev','trkAddNow'].forEach(id=>document.getElementById(id).value='0');
+  refreshTracking();
+}
+
+function deleteTrackingRow(i){
+  if(!confirm('Hapus "'+TRACKING_DATA[i].full+'" dari tracking?')) return;
+  TRACKING_DATA.splice(i,1);
+  refreshTracking();
+}
+
+function saveTrackingData(){
+  // Save to localStorage
+  const payload = {
+    period: TRACK_PERIOD,
+    data: TRACKING_DATA,
+    savedAt: new Date().toISOString()
+  };
+  try {
+    localStorage.setItem('SIGMA_TRACKING', JSON.stringify(payload));
+  } catch(e){}
+  // Show notification
+  const notif = document.getElementById('saveNotif');
+  notif.style.display = 'block';
+  setTimeout(()=>{ notif.style.display='none'; }, 3000);
+}
+
+function loadTrackingData(){
+  try {
+    const raw = localStorage.getItem('SIGMA_TRACKING');
+    if(!raw) return;
+    const payload = JSON.parse(raw);
+    if(payload.data && Array.isArray(payload.data)){
+      // Only load if same period config
+      TRACKING_DATA.length = 0;
+      payload.data.forEach(t=>TRACKING_DATA.push(t));
+    }
+  } catch(e){}
+}
+
+function exportTrackingExcel(){
+  const wb = XLSX.utils.book_new();
+  const ws1 = [['Lapangan Usaha','Realisasi TW Sebelumnya (%)','Baseline TW Berjalan (%)','Tracking Sebelumnya (%)','Tracking Terkini (%)','Perubahan Tracking (pp)','Arah Pertumbuhan','Status Tracking','Indikator Utama','Asesmen']];
+  TRACKING_DATA.forEach(t=>{
+    const f = calcTrackingFields(t);
+    ws1.push([t.isTotal?t.name:t.full, t.realPrev, t.baseline, t.trkPrev, t.trkNow, +(f.perubahan.toFixed(2)), f.arah, f.status, t.indicators||'', t.asesmen||'']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ws1), 'Summary_Tracking');
+  XLSX.writeFile(wb, 'SIGMA_Tracking_PDRB_'+TRACK_PERIOD.twBerjalan.replace(/\s/g,'_')+'.xlsx');
+}
+
+function renderActualBaselineChart(){
+  const total = TRACKING_DATA.find(t=>t.isTotal);
+  if(!total) return;
+  // Build a few periods for visualization
+  const labels = ['Q3-2024','Q4-2024',TRACK_PERIOD.twSebelumnya,TRACK_PERIOD.twBerjalan];
+  const actuals = [5.63, 5.35, total.realPrev, null];
+  const baselines = [5.50, 5.30, null, total.baseline];
+  const tracking = [null, null, null, total.trkNow];
+  const optimistic = [null, null, null, total.baseline + 0.30];
+  const pessimistic = [null, null, null, total.baseline - 0.30];
+
+  mkChart('chActBase',{type:'line',data:{labels,datasets:[
+    {label:'Realisasi Aktual',data:actuals,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',fill:false,tension:.3,pointRadius:5,pointBackgroundColor:'#3b82f6',borderWidth:2.5},
+    {label:'Baseline Proyeksi',data:baselines,borderColor:'#8b5cf6',borderDash:[6,4],backgroundColor:'rgba(139,92,246,.05)',fill:false,tension:.3,pointRadius:5,pointBackgroundColor:'#8b5cf6',borderWidth:2},
+    {label:'Tracking Terkini',data:tracking,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.08)',fill:false,tension:.3,pointRadius:7,pointBackgroundColor:'#22c55e',pointStyle:'rectRot',borderWidth:2.5},
+    {label:'Optimistis',data:optimistic,borderColor:'rgba(34,197,94,.3)',borderDash:[3,3],fill:false,tension:.3,pointRadius:3,borderWidth:1},
+    {label:'Pesimistis',data:pessimistic,borderColor:'rgba(239,68,68,.3)',borderDash:[3,3],fill:'-1',backgroundColor:'rgba(245,158,11,.04)',tension:.3,pointRadius:3,borderWidth:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}},tooltip:{mode:'index',intersect:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  // Status badge
+  const dev = total.trkNow - total.baseline;
+  const status = dev > TRACK_PERIOD.threshold ? 'Bias Atas' : dev < -TRACK_PERIOD.threshold ? 'Bias Bawah' : 'On Track';
+  const stsCls = status==='Bias Atas'?'bias-up':status==='On Track'?'on-trk':'bias-dn';
+  const stsIcon = status==='Bias Atas'?'▲':status==='On Track'?'▶':'▼';
+  document.getElementById('trackingStatusBadge').innerHTML = `<span class="status-trk ${stsCls}" style="font-size:11px;padding:4px 10px">${stsIcon} ${status}</span>`;
+}
+
+function renderSelisihChart(){
+  const selisih = QL.map((q,i) => BQ[i] - NQ[i]);
+  mkChart('chSelisih',{type:'bar',data:{labels:QL,datasets:[{label:'Selisih (pp)',data:selisih,backgroundColor:selisih.map(s=>s>=0?'rgba(34,197,94,.5)':'rgba(239,68,68,.5)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:7},maxRotation:45},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+}
+
+// (Asesmen Agregat functions removed per user request)
+
+// =========================================================================
+// DATA EXPLORER
+// =========================================================================
+function buildExplorer(){
+  const nav=document.getElementById('explorerNav');
+  const panels=document.getElementById('explorerPanels');
+  nav.innerHTML='';panels.innerHTML='';
+  SECTORS.forEach((s,si)=>{
+    nav.innerHTML+=`<button class="sector-btn ${si===0?'on':''}" onclick="showExplorer('${s.id}',this)">${s.name}</button>`;
+    let h=`<div class="sector-panel ${si===0?'on':''}" id="exp_${s.id}">`;
+    h+=`<div class="panel"><h4>${s.full}</h4><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">`;
+    h+=`<div class="stat"><span>ADHK 2024:</span> <strong>${fmt(s.adhk[4],1)} M</strong></div>`;
+    h+=`<div class="stat"><span>Share:</span> <strong>${fmt(s.share,2)}%</strong></div>`;
+    const gr=s.adhk[4]&&s.adhk[3]?((s.adhk[4]-s.adhk[3])/s.adhk[3]*100):0;
+    h+=`<div class="stat"><span>Growth 23-24:</span> <strong>${fmt(gr,2)}%</strong></div>`;
+    h+=`</div></div>`;
+    // ADHK chart
+    h+=`<div class="cbox" style="margin-bottom:10px"><div class="ct">PDRB ADHK — ${s.name}</div><div class="cc"><canvas id="chExp_adhk_${s.id}"></canvas></div></div>`;
+    // Macro table
+    h+=`<div class="panel"><h4>Variabel Makro</h4><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Variabel</th><th>Satuan</th>`;
+    YEARS.forEach(y=>{h+=`<th>${y}</th>`});
+    h+=`</tr></thead><tbody>`;
+    MACRO.forEach(m=>{h+=`<tr><td>${m.name}</td><td>${m.unit}</td>`;m.values.forEach(v=>{h+=`<td style="text-align:right">${fmt(v,2)}</td>`});h+=`</tr>`});
+    h+=`</tbody></table></div></div>`;
+    // Sector indicators
+    if(s.indicators.length>0){
+      s.indicators.forEach((ind,ii)=>{
+        h+=`<div class="cbox" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="ct">${ind.name} (${ind.unit})</div><div><button class="btn xs" onclick="editInd('${s.id}',${ii})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button> <button class="btn xs dng" onclick="delInd('${s.id}',${ii})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></div><div class="cc"><canvas id="chExp_ind_${s.id}_${ii}"></canvas></div></div>`;
+      });
+    }
+    h+=`<button class="btn sm" onclick="document.getElementById('addSec').value='${s.id}';openModal('addIndModal')"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah Indikator</button>`;
+    h+=`</div>`;
+    panels.innerHTML+=h;
+  });
+}
+function showExplorer(id,el){document.querySelectorAll('#explorerPanels .sector-panel').forEach(p=>p.classList.remove('on'));document.querySelectorAll('#explorerNav .sector-btn').forEach(b=>b.classList.remove('on'));document.getElementById('exp_'+id).classList.add('on');el.classList.add('on')}
+function renderExplorerCharts(){
+  SECTORS.forEach(s=>{
+    mkChart('chExp_adhk_'+s.id,{type:'line',data:{labels:YEARS,datasets:[{label:'ADHK (Miliar)',data:s.adhk,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',fill:true,tension:.3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+    s.indicators.forEach((ind,ii)=>{
+      mkChart('chExp_ind_'+s.id+'_'+ii,{type:'bar',data:{labels:ind.data,datasets:[{label:ind.name,data:ind.values,backgroundColor:'rgba(59,130,246,.6)',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+    });
+  });
+}
+function addIndicator(){const sid=document.getElementById('addSec').value;const s=SECTORS.find(x=>x.id===sid);if(!s)return;const nm=document.getElementById('addNm').value;if(!nm)return alert('Nama wajib');const vals=(document.getElementById('addDt').value||'').split(',').map(Number);s.indicators.push({name:nm,unit:document.getElementById('addUn').value,data:Array.from({length:vals.length},(_,i)=>'M'+(i+1)),values:vals,elasticity:+document.getElementById('addEl').value||.05});buildExplorer();renderExplorerCharts();closeModal('addIndModal')}
+function editInd(sid,idx){const s=SECTORS.find(x=>x.id===sid);const ind=s.indicators[idx];document.getElementById('edNm').value=ind.name;document.getElementById('edUn').value=ind.unit;document.getElementById('edEl').value=ind.elasticity;document.getElementById('edDt').value=ind.values.join(',');document.getElementById('edSecId').value=sid;document.getElementById('edIdx').value=idx;openModal('editIndModal')}
+function saveEditInd(){const sid=document.getElementById('edSecId').value;const idx=+document.getElementById('edIdx').value;const s=SECTORS.find(x=>x.id===sid);const ind=s.indicators[idx];ind.name=document.getElementById('edNm').value;ind.unit=document.getElementById('edUn').value;ind.elasticity=+document.getElementById('edEl').value||.05;ind.values=document.getElementById('edDt').value.split(',').map(Number);buildExplorer();renderExplorerCharts();closeModal('editIndModal')}
+function delInd(sid,idx){const s=SECTORS.find(x=>x.id===sid);if(confirm('Hapus "'+s.indicators[idx].name+'"?')){s.indicators.splice(idx,1);buildExplorer();renderExplorerCharts()}}
+
+// =========================================================================
+// PROMPT INDICATORS
+// =========================================================================
+function renderPromptTable(){const tb=document.getElementById('tbPrompt');tb.innerHTML='';PROMPT_IND.forEach((p,i)=>{const ch=p.prev?((p.value-p.prev)/Math.abs(p.prev)*100):0;const cls=ch>=0?'up':'dn';const arrow=ch>=0?'^':'v';tb.innerHTML+=`<tr><td><input class="left" value="${p.name}" onchange="PROMPT_IND[${i}].name=this.value;renderPromptCharts()"></td><td><input value="${p.unit}" onchange="PROMPT_IND[${i}].unit=this.value"></td><td><input value="${p.period}" onchange="PROMPT_IND[${i}].period=this.value"></td><td><input type="number" value="${p.value}" step="0.01" onchange="PROMPT_IND[${i}].value=+this.value;renderPromptCharts()"></td><td><input type="number" value="${p.prev}" step="0.01" onchange="PROMPT_IND[${i}].prev=+this.value;renderPromptCharts()"></td><td><span class="badge ${cls}">${arrow} ${fmt(ch,1)}%</span></td><td><button class="btn xs dng" onclick="PROMPT_IND.splice(${i},1);renderPromptTable();renderPromptCharts()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></td></tr>`})}
+function addPromptInd(){const nm=prompt('Nama indikator:');if(!nm)return;PROMPT_IND.push({name:nm,unit:prompt('Satuan:')||'',period:prompt('Periode:')||'',value:0,prev:0});renderPromptTable();renderPromptCharts()}
+function renderPromptCharts(){
+  const ch=PROMPT_IND.map(p=>p.prev?((p.value-p.prev)/Math.abs(p.prev)*100):0);
+  mkChart('chPromptBar',{type:'bar',data:{labels:PROMPT_IND.map(p=>p.name),datasets:[{label:'Perubahan %',data:ch,backgroundColor:ch.map(c=>c>=0?'rgba(34,197,94,.6)':'rgba(239,68,68,.6)'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:7}},grid:{display:false}}}}});
+  const maxV=Math.max(...PROMPT_IND.map(p=>Math.abs(p.value)),1);
+  mkChart('chPromptRadar',{type:'radar',data:{labels:PROMPT_IND.slice(0,8).map(p=>p.name.substring(0,12)),datasets:[{label:'Nilai',data:PROMPT_IND.slice(0,8).map(p=>Math.abs(p.value)/maxV*100),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',pointRadius:2},{label:'Sebelumnya',data:PROMPT_IND.slice(0,8).map(p=>Math.abs(p.prev)/maxV*100),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.1)',pointRadius:2,borderDash:[4,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}}},scales:{r:{ticks:{display:false},grid:{color:'rgba(30,45,74,.3)'},pointLabels:{color:'#8896b3',font:{size:8}}}}}});
+}
+
+// =========================================================================
+// ACTUAL VS BASELINE
+// =========================================================================
+function renderTargetTable(){const tb=document.getElementById('tbTarget');tb.innerHTML='';TARGET_DATA.forEach((t,i)=>{const gap=t.actual-t.baseline;const cls=t.status==='On Track'?'on-track':t.status==='Off Track'?'off-track':'warning';tb.innerHTML+=`<tr><td><input class="left" value="${t.indicator}" onchange="TARGET_DATA[${i}].indicator=this.value"></td><td><input value="${t.period}" onchange="TARGET_DATA[${i}].period=this.value"></td><td><input type="number" value="${t.actual}" step="0.01" onchange="TARGET_DATA[${i}].actual=+this.value;renderTargetCharts()"></td><td><input type="number" value="${t.baseline}" step="0.01" onchange="TARGET_DATA[${i}].baseline=+this.value;renderTargetCharts()"></td><td>${fmt(gap,2)}</td><td><span class="status-tag ${cls}">${t.status}</span></td><td><button class="btn xs dng" onclick="TARGET_DATA.splice(${i},1);renderTargetTable();renderTargetCharts()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></td></tr>`})}
+function addTarget(){TARGET_DATA.push({indicator:prompt('Indikator:')||'',period:prompt('Periode:')||'',actual:0,baseline:0,status:'On Track'});renderTargetTable();renderTargetCharts()}
+function renderTargetCharts(){
+  mkChart('chTarget',{type:'bar',data:{labels:TARGET_DATA.map(t=>t.indicator+' '+t.period),datasets:[{label:'Actual',data:TARGET_DATA.map(t=>t.actual),backgroundColor:'rgba(59,130,246,.7)',borderRadius:3},{label:'Baseline',data:TARGET_DATA.map(t=>t.baseline),backgroundColor:'rgba(139,92,246,.5)',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+  mkChart('chGap',{type:'bar',data:{labels:TARGET_DATA.map(t=>t.indicator+' '+t.period),datasets:[{label:'Gap',data:TARGET_DATA.map(t=>t.actual-t.baseline),backgroundColor:TARGET_DATA.map(t=>(t.actual-t.baseline)>=0?'rgba(34,197,94,.6)':'rgba(239,68,68,.6)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:8}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+}
+
+// =========================================================================
+// MLR ENGINE — OLS Solver
+// =========================================================================
+function matMul(A,B){const m=A.length,n=B[0].length,p=B.length;const C=Array.from({length:m},()=>Array(n).fill(0));for(let i=0;i<m;i++)for(let j=0;j<n;j++)for(let k=0;k<p;k++)C[i][j]+=A[i][k]*B[k][j];return C}
+function matT(A){return A[0].map((_,j)=>A.map(r=>r[j]))}
+function matInv(M){const n=M.length;const aug=M.map((r,i)=>[...r,...Array(n).fill(0).map((_,j)=>i===j?1:0)]);for(let i=0;i<n;i++){let mx=i;for(let j=i+1;j<n;j++)if(Math.abs(aug[j][i])>Math.abs(aug[mx][i]))mx=j;[aug[i],aug[mx]]=[aug[mx],aug[i]];if(Math.abs(aug[i][i])<1e-12)return null;const piv=aug[i][i];for(let j=0;j<2*n;j++)aug[i][j]/=piv;for(let j=0;j<n;j++){if(j===i)continue;const f=aug[j][i];for(let k=0;k<2*n;k++)aug[j][k]-=f*aug[i][k]}}return aug.map(r=>r.slice(n))}
+
+function olsSolve(X,Y){
+  // X: array of arrays (each row = observation, each col = variable), Y: array
+  // Returns {coefs, se, tStats, pValues, fitted, residuals, r2, adjR2, fStat, fPval, dw, mape, sse, sst}
+  const n=X.length,k=X[0].length;
+  const Xt=matT(X);
+  const XtX=matMul(Xt,X);
+  const XtXinv=matInv(XtX);
+  if(!XtXinv)return null;
+  const XtY=matMul(Xt,Y.map(v=>[v]));
+  const B=matMul(XtXinv,XtY).map(r=>r[0]);
+  const fitted=X.map(r=>r.reduce((s,v,j)=>s+v*B[j],0));
+  const residuals=Y.map((y,i)=>y-fitted[i]);
+  const yMean=Y.reduce((s,v)=>s+v,0)/n;
+  const sst=Y.reduce((s,v)=>s+(v-yMean)**2,0);
+  const sse=residuals.reduce((s,v)=>s+v*v,0);
+  const r2=1-sse/sst;
+  const adjR2=1-(1-r2)*(n-1)/(n-k-1);
+  const mse=sse/(n-k);
+  const se=B.map((_,j)=>Math.sqrt(Math.max(mse*XtXinv[j][j],0)));
+  const tStats=B.map((b,j)=>se[j]>0?b/se[j]:0);
+  // approximate p-value using t-distribution (rough)
+  function tPval(t,df){const x=df/(df+t*t);return x>1?1:Math.pow(x,df/2)/2}
+  const pValues=tStats.map(t=>2*tPval(Math.abs(t),n-k));
+  const msr=sst-sse;const fStat=k>1?(msr/(k-1))/mse:msr/mse;
+  const fPval=tPval(Math.sqrt(Math.max(fStat,0)),n-k);
+  // Durbin-Watson
+  let dwNum=0;for(let i=1;i<residuals.length;i++)dwNum+=(residuals[i]-residuals[i-1])**2;
+  const dw=dwNum/sse;
+  // MAPE
+  const mape=Y.reduce((s,v,i)=>s+(v!==0?Math.abs(residuals[i]/v):0),0)/n*100;
+  return {coefs:B,se,tStats,pValues,fitted,residuals,r2,adjR2,fStat,fPval,dw,mape,sse,sst,n,k};
+}
+
+function calcVIF(X,j){
+  // VIF for variable j: regress Xj on all other X columns
+  const n=X.length;const others=X[0].map((_,c)=>c).filter(c=>c!==0&&c!==j); // exclude intercept(0) and j
+  if(others.length===0)return 1;
+  const Xr=X.map(r=>[1,...others.map(c=>r[c])]);
+  const Yr=X.map(r=>r[j]);
+  const res=olsSolve(Xr,Yr);
+  if(!res||res.r2>=1)return 999;
+  return 1/(1-res.r2);
+}
+
+// =========================================================================
+// MQI CALCULATION
+// =========================================================================
+function calcMQI(stats,nVars,pValues,vifs){
+  const items=[];
+  // MAPE
+  let mapeScore=stats.mape<5?100:stats.mape<10?80:stats.mape<20?60:30;
+  items.push({name:'MAPE',result:fmt(stats.mape,1)+'%',score:mapeScore,weight:35,weighted:mapeScore*0.35});
+  // Adj R2
+  let ar2Score=stats.adjR2>0.80?100:stats.adjR2>0.70?85:stats.adjR2>0.60?70:40;
+  items.push({name:'Adjusted R\u00B2',result:fmt(stats.adjR2,4),score:ar2Score,weight:25,weighted:ar2Score*0.25});
+  // p-value vars
+  const sigCount=pValues.filter(p=>p>0.1).length; // count of insignificant
+  let pvScore=sigCount===0?100:sigCount===1?80:40;
+  const pvLabel=sigCount===0?'Semua < 0.05':sigCount+' var > 0.1';
+  items.push({name:'p-value Variabel',result:pvLabel,score:pvScore,weight:15,weighted:pvScore*0.15});
+  // VIF
+  const maxVif=vifs.length>0?Math.max(...vifs):1;
+  let vifScore=maxVif<5?100:maxVif<10?70:30;
+  items.push({name:'VIF',result:fmt(maxVif,1)+' (max)',score:vifScore,weight:10,weighted:vifScore*0.10});
+  // DW
+  let dwScore=(stats.dw>=1.5&&stats.dw<=2.5)?100:(stats.dw>=1.2&&stats.dw<=2.8)?70:30;
+  items.push({name:'Durbin-Watson',result:fmt(stats.dw,2),score:dwScore,weight:10,weighted:dwScore*0.10});
+  // F-stat
+  let fScore=stats.fPval<0.01?100:stats.fPval<0.05?80:30;
+  items.push({name:'F-Statistic',result:fmt(stats.fStat,2)+' (p='+fmt(stats.fPval,4)+')',score:fScore,weight:5,weighted:fScore*0.05});
+
+  const total=items.reduce((s,it)=>s+it.weighted,0);
+  let category='Tidak Layak',catColor='#ef4444';
+  if(total>=90){category='Sangat Baik';catColor='#22c55e'}
+  else if(total>=80){category='Baik';catColor='#3b82f6'}
+  else if(total>=70){category='Cukup';catColor='#f59e0b'}
+  else if(total>=60){category='Kurang';catColor='#f97316'}
+  return {items,total,category,catColor};
+}
+
+function renderMQIRing(total,catColor,category){
+  const pct=total/100;const r=54,cx=64,cy=64,sw=10;
+  const circ=2*Math.PI*r;
+  const dash=circ*pct;
+  const gap=circ-dash;
+  return `<svg width="128" height="128" viewBox="0 0 128 128">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1e2d4a" stroke-width="${sw}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${catColor}" stroke-width="${sw}" stroke-dasharray="${dash} ${gap}" stroke-linecap="round" transform="rotate(-90 ${cx} ${cy})"/>
+    <text x="${cx}" y="${cy-4}" text-anchor="middle" fill="#e2e8f0" font-size="22" font-weight="900" font-family="Inter,sans-serif">${fmt(total,0)}</text>
+    <text x="${cx}" y="${cy+10}" text-anchor="middle" fill="#8896b3" font-size="7" font-family="Inter,sans-serif">/ 100</text>
+    <text x="${cx}" y="${cy+22}" text-anchor="middle" fill="${catColor}" font-size="9" font-weight="700" font-family="Inter,sans-serif">${category}</text>
+  </svg>`;
+}
+
+// =========================================================================
+// RUN MLR
+// =========================================================================
+function populateMLROptions(){
+  const sel=document.getElementById('mlrSector');
+  sel.innerHTML='';
+  SECTORS.forEach(s=>{sel.innerHTML+=`<option value="${s.id}">${s.name} — ${s.full}</option>`});
+  // Variable checkboxes
+  const wrap=document.getElementById('mlrVarChecks');
+  wrap.innerHTML='';
+  MACRO.forEach((m,i)=>{wrap.innerHTML+=`<div class="chk-row"><input type="checkbox" id="mlrVar_${i}" checked><label for="mlrVar_${i}">${m.name} (${m.unit})</label></div>`});
+  // Scatter & Data Proj selectors
+  const ss=document.getElementById('scatterSector');
+  ss.innerHTML='';SECTORS.forEach(s=>{ss.innerHTML+=`<option value="${s.id}">${s.name}</option>`});
+  const sv=document.getElementById('scatterVar');
+  sv.innerHTML='';MACRO.forEach((m,i)=>{sv.innerHTML+=`<option value="${i}">${m.name}</option>`});
+}
+
+function runMLR(){
+  const sectorId=document.getElementById('mlrSector').value;
+  const sector=SECTORS.find(s=>s.id===sectorId);
+  if(!sector)return alert('Pilih sektor');
+  const transform=document.getElementById('mlrTransform').value;
+
+  // Get selected vars
+  const selectedIdx=[];
+  MACRO.forEach((m,i)=>{if(document.getElementById('mlrVar_'+i).checked)selectedIdx.push(i)});
+  if(selectedIdx.length===0)return alert('Pilih minimal 1 variabel');
+
+  // Prepare data
+  let Y=sector.adhk.slice();
+  let Xraw=selectedIdx.map(i=>MACRO[i].values.slice());
+
+  // Transform
+  if(transform==='pct'){
+    Y=Y.map((v,i)=>i===0?0:((v-sector.adhk[i-1])/sector.adhk[i-1]*100));
+    Xraw=Xraw.map((arr,vi)=>{
+      const orig=MACRO[selectedIdx[vi]].values;
+      // If unit already %, keep as is. Otherwise convert to % growth
+      if(MACRO[selectedIdx[vi]].unit.includes('%'))return arr;
+      return arr.map((v,i)=>i===0?0:((v-orig[i-1])/Math.abs(orig[i-1]||1)*100));
+    });
+    // Remove first obs (no growth for first period)
+    Y=Y.slice(1);Xraw=Xraw.map(a=>a.slice(1));
+  } else if(transform==='log'){
+    Y=Y.map(v=>Math.log(Math.max(v,0.01)));
+    Xraw=Xraw.map(arr=>arr.map(v=>Math.log(Math.max(Math.abs(v),0.01))));
+  }
+
+  const n=Y.length;
+  if(n<3)return alert('Data terlalu sedikit');
+
+  // Build X matrix with intercept
+  const X=Y.map((_,i)=>[1,...Xraw.map(a=>a[i])]);
+
+  const res=olsSolve(X,Y);
+  if(!res)return alert('Matriks singular — cek data');
+
+  // Calc VIF for each var (skip intercept)
+  const vifs=selectedIdx.map((_,j)=>calcVIF(X,j+1));
+  const pVarsOnly=res.pValues.slice(1); // exclude intercept
+
+  // MQI
+  const mqi=calcMQI(res,selectedIdx.length,pVarsOnly,vifs);
+
+  // Store model
+  mlrModel={
+    sectorId,sector:sector.name,sectorFull:sector.full,
+    coefs:res.coefs,se:res.se,tStats:res.tStats,pValues:res.pValues,
+    fitted:res.fitted,residuals:res.residuals,
+    stats:res,mqi,vifs,selectedIdx,transform,
+    varNames:['Intercept',...selectedIdx.map(i=>MACRO[i].name)],
+    lastY:sector.adhk[sector.adhk.length-1],
+    labels:transform==='pct'?YEARS.slice(1):YEARS
+  };
+
+  displayMLR();
+}
+
+function displayMLR(){
+  if(!mlrModel)return;
+  const m=mlrModel;
+  document.getElementById('mlrResults').style.display='block';
+
+  // Coefficient table
+  const tb=document.getElementById('tbCoef');tb.innerHTML='';
+  m.varNames.forEach((nm,j)=>{
+    const sig=j===0?'':m.stats.pValues[j]<0.05?'sig':'nsig';
+    tb.innerHTML+=`<tr><td>${nm}</td><td style="text-align:right">${fmt(m.coefs[j],4)}</td><td style="text-align:right">${fmt(m.se[j],4)}</td><td style="text-align:right">${fmt(m.tStats[j],3)}</td><td style="text-align:right"><span class="stat ${sig}"><strong>${fmt(m.stats.pValues[j],4)}</strong></span></td><td style="text-align:right">${j===0?'-':fmt(m.vifs[j-1],2)}</td></tr>`;
+  });
+
+  // MQI
+  document.getElementById('mqiRing').innerHTML=renderMQIRing(m.mqi.total,m.mqi.catColor,m.mqi.category);
+  const tbm=document.getElementById('tbMQI');tbm.innerHTML='';
+  m.mqi.items.forEach(it=>{
+    tbm.innerHTML+=`<tr><td>${it.name}</td><td style="text-align:right">${it.result}</td><td style="text-align:right">${it.score}</td><td style="text-align:right">${it.weight}%</td><td style="text-align:right;font-weight:700;color:var(--acc)">${fmt(it.weighted,1)}</td></tr>`;
+  });
+
+  // Stats summary
+  const sw=document.getElementById('mlrStatsWrap');sw.innerHTML='';
+  const stats=[
+    ['R\u00B2',fmt(m.stats.r2,4)],['Adj R\u00B2',fmt(m.stats.adjR2,4)],
+    ['MAPE',fmt(m.stats.mape,2)+'%'],['F-stat',fmt(m.stats.fStat,2)],
+    ['DW',fmt(m.stats.dw,3)],['SSE',fmt(m.stats.sse,2)],['n',m.stats.n]
+  ];
+  stats.forEach(([l,v])=>{sw.innerHTML+=`<div class="stat"><span>${l}:</span> <strong>${v}</strong></div>`});
+
+  // Charts
+  mkChart('chFitted',{type:'line',data:{labels:m.labels,datasets:[{label:'Actual',data:m.transform==='pct'?m.labels.map((_,i)=>{const idx=i+1;return((m.sector==='Akmamin'?SECTORS.find(s=>s.id===m.sectorId):SECTORS.find(s=>s.id===m.sectorId)).adhk[idx]-(SECTORS.find(s=>s.id===m.sectorId)).adhk[idx-1])/(SECTORS.find(s=>s.id===m.sectorId)).adhk[idx-1]*100}):SECTORS.find(s=>s.id===m.sectorId).adhk,borderColor:'#3b82f6',tension:.3,pointRadius:4},{label:'Fitted',data:m.fitted,borderColor:'#22c55e',borderDash:[5,3],tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  mkChart('chResidual',{type:'bar',data:{labels:m.labels,datasets:[{label:'Residual',data:m.residuals,backgroundColor:m.residuals.map(r=>r>=0?'rgba(34,197,94,.6)':'rgba(239,68,68,.6)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  // Update shock & data proj labels
+  document.getElementById('shockSectorLabel').textContent='Sektor: '+m.sectorFull+' ('+m.sector+')';
+  document.getElementById('dpSectorLabel').textContent=m.sectorFull+' ('+m.sector+')';
+  buildShockInputs();
+  buildDataProjInputs();
+}
+
+// =========================================================================
+// SCATTER PLOT
+// =========================================================================
+function runScatter(){
+  const sectorId=document.getElementById('scatterSector').value;
+  const varIdx=+document.getElementById('scatterVar').value;
+  const sector=SECTORS.find(s=>s.id===sectorId);
+  const macro=MACRO[varIdx];
+  if(!sector||!macro)return;
+  const xData=macro.values;const yData=sector.adhk;
+  document.getElementById('scatterTitle').textContent=`Scatter: ${macro.name} vs ${sector.name} PDRB`;
+  // Linear regression for trend line
+  const n=xData.length;const xm=xData.reduce((s,v)=>s+v,0)/n;const ym=yData.reduce((s,v)=>s+v,0)/n;
+  let num=0,den=0;for(let i=0;i<n;i++){num+=(xData[i]-xm)*(yData[i]-ym);den+=(xData[i]-xm)**2}
+  const slope=den?num/den:0;const intercept=ym-slope*xm;
+  const r=den?num/Math.sqrt(den*yData.reduce((s,v)=>s+(v-ym)**2,0)):0;
+  const xMin=Math.min(...xData),xMax=Math.max(...xData);
+  mkChart('chScatter',{type:'scatter',data:{datasets:[{label:YEARS.join(', '),data:xData.map((x,i)=>({x,y:yData[i]})),backgroundColor:'#3b82f6',pointRadius:6},{type:'line',label:'Trend',data:[{x:xMin,y:intercept+slope*xMin},{x:xMax,y:intercept+slope*xMax}],borderColor:'#ef4444',borderDash:[5,3],pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}},tooltip:{callbacks:{label:function(ctx){return YEARS[ctx.dataIndex]+': ('+fmt(ctx.raw.x,2)+', '+fmt(ctx.raw.y,1)+')'}}}},scales:{x:{title:{display:true,text:macro.name+' ('+macro.unit+')',color:'#8896b3',font:{size:10}},ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}},y:{title:{display:true,text:sector.name+' PDRB (Miliar)',color:'#8896b3',font:{size:10}},ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+  document.getElementById('scatterStats').innerHTML=`<div class="stat"><span>Slope:</span> <strong>${fmt(slope,4)}</strong></div><div class="stat"><span>Intercept:</span> <strong>${fmt(intercept,2)}</strong></div><div class="stat"><span>Korelasi (r):</span> <strong>${fmt(r,4)}</strong></div><div class="stat"><span>R\u00B2:</span> <strong>${fmt(r*r,4)}</strong></div>`;
+}
+
+// =========================================================================
+// DATA PROJECTION (MLR-based single period shock)
+// =========================================================================
+function buildDataProjInputs(){
+  if(!mlrModel)return;
+  const wrap=document.getElementById('dpShockInputs');wrap.innerHTML='';
+  mlrModel.selectedIdx.forEach((mi,i)=>{
+    const m=MACRO[mi];const lastVal=m.values[m.values.length-1];
+    wrap.innerHTML+=`<div class="shock-row"><div class="form-group"><label>${m.name} (${m.unit}) — terakhir: ${fmt(lastVal,2)}</label><input type="number" id="dpVal_${i}" value="${lastVal}" step="0.1"></div></div>`;
+  });
+}
+function runDataProj(){
+  if(!mlrModel)return alert('Jalankan MLR terlebih dahulu');
+  const m=mlrModel;
+  const sector=SECTORS.find(s=>s.id===m.sectorId);
+  const newVals=m.selectedIdx.map((_,i)=>+document.getElementById('dpVal_'+i).value);
+
+  // Build X row
+  let xRow=[1,...newVals];
+  if(m.transform==='pct'){
+    xRow=[1,...m.selectedIdx.map((mi,i)=>{
+      const orig=MACRO[mi].values;const last=orig[orig.length-1];
+      if(MACRO[mi].unit.includes('%'))return newVals[i];
+      return last?((newVals[i]-last)/Math.abs(last)*100):0;
+    })];
+  }
+  const predicted=xRow.reduce((s,v,j)=>s+v*m.coefs[j],0);
+
+  let dispPred=predicted;
+  let baseline=sector.adhk[sector.adhk.length-1];
+  if(m.transform==='pct'){
+    dispPred=baseline*(1+predicted/100);
+  }
+  const change=((dispPred-baseline)/baseline*100);
+
+  document.getElementById('dpResults').style.display='block';
+  document.getElementById('dpOutput').innerHTML=`
+    <div style="margin:10px 0"><div class="stat"><span>Baseline PDRB:</span> <strong>${fmt(baseline,2)} M</strong></div></div>
+    <div class="big" style="color:${change>=0?'var(--grn)':'var(--red)'}">${fmt(dispPred,2)} M</div>
+    <div style="margin-top:4px"><span class="badge ${change>=0?'up':'dn'}">${change>=0?'^':'v'} ${fmt(change,2)}%</span> dari baseline</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--tm)">Model: ${m.transform==='pct'?'% Growth':'Level'} | MLR predicted: ${fmt(predicted,4)}</div>`;
+
+  mkChart('chDataProj',{type:'bar',data:{labels:['Baseline','Proyeksi'],datasets:[{data:[baseline,dispPred],backgroundColor:['rgba(59,130,246,.6)','rgba(34,197,94,.6)'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+}
+
+// =========================================================================
+// INDIVIDUAL ARIMA
+// =========================================================================
+function updateArimaSeriesOpts(){
+  const type=document.getElementById('arimaType').value;
+  const sel=document.getElementById('arimaSeries');sel.innerHTML='';
+  if(type==='pdrb'){SECTORS.forEach(s=>{sel.innerHTML+=`<option value="${s.id}">${s.name} — ${s.full}</option>`})}
+  else{MACRO.forEach((m,i)=>{sel.innerHTML+=`<option value="${i}">${m.name}</option>`})}
+}
+
+function arimaFit(data,p,d){
+  let dd=data.slice();for(let i=0;i<d;i++){const nd=[];for(let j=1;j<dd.length;j++)nd.push(dd[j]-dd[j-1]);dd=nd}
+  if(dd.length<=p)return null;
+  const Y=dd.slice(p);const X=Y.map((_,i)=>{const row=[1];for(let j=0;j<p;j++)row.push(dd[p+i-j-1]);return row});
+  const Xt=matT(X);const XtX=matMul(Xt,X);const inv=matInv(XtX);if(!inv)return null;
+  const XtY=matMul(Xt,Y.map(v=>[v]));const B=matMul(inv,XtY).map(r=>r[0]);
+  const fitted=X.map(r=>r.reduce((s,v,j)=>s+v*B[j],0));
+  const resid=Y.map((y,i)=>y-fitted[i]);const sse=resid.reduce((s,v)=>s+v*v,0);
+  return {phi:B.slice(1),c:B[0],d,diffed:dd,sse,resid,fitted}
+}
+function arimaForecast(data,fit,steps){
+  let dd=data.slice();for(let i=0;i<fit.d;i++){const nd=[];for(let j=1;j<dd.length;j++)nd.push(dd[j]-dd[j-1]);dd=nd}
+  const ext=[...dd];for(let s=0;s<steps;s++){let v=fit.c;fit.phi.forEach((p,j)=>{v+=p*ext[ext.length-j-1]});ext.push(v)}
+  const proj=ext.slice(dd.length);
+  // Undifference
+  let result=[...data];for(let s=0;s<steps;s++){let val=proj[s];for(let i=0;i<fit.d;i++)val+=result[result.length-1];result.push(val)}
+  return result.slice(data.length);
+}
+function autoArima(data,maxP,maxD,steps){
+  let best=null,bestSSE=Infinity;
+  for(let d=0;d<=maxD;d++)for(let p=1;p<=maxP;p++){const f=arimaFit(data,p,d);if(f&&f.sse<bestSSE){bestSSE=f.sse;best={...f,p,d}}}
+  if(!best)return{forecast:Array(steps).fill(data[data.length-1]),model:'ARIMA(1,0,0)',fit:null};
+  const fc=arimaForecast(data,best,steps);
+  return{forecast:fc,model:`ARIMA(${best.p},${best.d},0)`,fit:best}
+}
+
+function runIndArima(){
+  const type=document.getElementById('arimaType').value;
+  const series=document.getElementById('arimaSeries').value;
+  const steps=+document.getElementById('arimaSteps').value||3;
+  const maxP=+document.getElementById('arimaP').value||2;
+  const maxD=+document.getElementById('arimaD').value||1;
+  const adj=+document.getElementById('arimaAdj').value||0;
+
+  let data,label,unit;
+  if(type==='pdrb'){
+    const s=SECTORS.find(x=>x.id===series);if(!s)return;data=s.adhk.slice();label=s.name+' — '+s.full;unit='Miliar Rp';
+  } else {
+    const i=+series;data=MACRO[i].values.slice();label=MACRO[i].name;unit=MACRO[i].unit;
+  }
+
+  const result=autoArima(data,maxP,maxD,steps);
+  const forecast=result.forecast.map(v=>v*(1+adj/100));
+
+  document.getElementById('arimaResults').style.display='block';
+  document.getElementById('arimaChTitle').textContent='ARIMA: '+label;
+
+  const histLabels=YEARS.slice(0,data.length);
+  const projLabels=forecast.map((_,i)=>'+'+(i+1));
+  const allLabels=[...histLabels,...projLabels];
+
+  mkChart('chArima',{type:'line',data:{labels:allLabels,datasets:[{label:'Historis',data:[...data,...Array(forecast.length).fill(null)],borderColor:'#3b82f6',tension:.3,pointRadius:3},{label:'Proyeksi '+result.model,data:[...Array(data.length-1).fill(null),data[data.length-1],...forecast],borderColor:'#22c55e',borderDash:[5,3],tension:.3,pointRadius:4,backgroundColor:'rgba(34,197,94,.05)',fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8896b3',font:{size:9}}}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  let out=`<div style="margin:8px 0"><div class="stat"><span>Model:</span> <strong>${result.model}</strong></div><div class="stat"><span>Adj:</span> <strong>${adj}%</strong></div></div>`;
+  out+=`<div class="proj-grid">`;
+  forecast.forEach((v,i)=>{out+=`<div class="proj-item"><div class="nm">Periode +${i+1}</div><div class="val" style="color:var(--acc)">${fmt(v,2)}</div></div>`});
+  out+=`</div>`;
+  document.getElementById('arimaOutput').innerHTML=out;
+}
+
+// =========================================================================
+// SHOCK SIMULATION
+// =========================================================================
+function buildShockInputs(){
+  if(!mlrModel)return;
+  const wrap=document.getElementById('shockInputs');wrap.innerHTML='';
+  mlrModel.selectedIdx.forEach((mi,i)=>{
+    const m=MACRO[mi];const lastVal=m.values[m.values.length-1];
+    wrap.innerHTML+=`<div class="shock-row"><div class="form-group"><label>${m.name} — Shock (%)</label><input type="number" id="shockPct_${i}" value="0" step="1"></div><div class="form-group"><label>Nilai Baru</label><input type="number" id="shockVal_${i}" value="${lastVal}" step="0.1" onchange="document.getElementById('shockPct_${i}').value=fmt(((this.value-${lastVal})/${Math.abs(lastVal)||1}*100),1)"></div></div>`;
+  });
+}
+function runShock(){
+  if(!mlrModel)return alert('Jalankan MLR terlebih dahulu');
+  const m=mlrModel;const sector=SECTORS.find(s=>s.id===m.sectorId);
+  const baseline=sector.adhk[sector.adhk.length-1];
+
+  // Baseline prediction (using last known values)
+  let baseX=[1,...m.selectedIdx.map(mi=>{const v=MACRO[mi].values;return v[v.length-1]})];
+  if(m.transform==='pct'){
+    baseX=[1,...m.selectedIdx.map(mi=>{
+      const v=MACRO[mi].values;
+      if(MACRO[mi].unit.includes('%'))return v[v.length-1];
+      return v.length>1?((v[v.length-1]-v[v.length-2])/Math.abs(v[v.length-2]||1)*100):0;
+    })];
+  }
+  const basePred=baseX.reduce((s,v,j)=>s+v*m.coefs[j],0);
+
+  // Shocked prediction
+  const shockedVals=m.selectedIdx.map((mi,i)=>{
+    const pctShock=+document.getElementById('shockPct_'+i).value;
+    const lastVal=MACRO[mi].values[MACRO[mi].values.length-1];
+    return lastVal*(1+pctShock/100);
+  });
+  let shockX=[1,...shockedVals];
+  if(m.transform==='pct'){
+    shockX=[1,...m.selectedIdx.map((mi,i)=>{
+      if(MACRO[mi].unit.includes('%'))return shockedVals[i];
+      const orig=MACRO[mi].values;const last=orig[orig.length-1];
+      return last?((shockedVals[i]-last)/Math.abs(last)*100):0;
+    })];
+  }
+  const shockPred=shockX.reduce((s,v,j)=>s+v*m.coefs[j],0);
+
+  let baseDisp=m.transform==='pct'?baseline*(1+basePred/100):basePred;
+  let shockDisp=m.transform==='pct'?baseline*(1+shockPred/100):shockPred;
+  const change=((shockDisp-baseDisp)/baseDisp*100);
+
+  document.getElementById('shockResults').style.display='block';
+  document.getElementById('shockOutput').innerHTML=`
+    <div style="margin:8px 0"><div class="stat"><span>Baseline:</span> <strong>${fmt(baseDisp,2)} M</strong></div><div class="stat"><span>After Shock:</span> <strong>${fmt(shockDisp,2)} M</strong></div></div>
+    <div class="big" style="color:${change>=0?'var(--grn)':'var(--red)'}">Dampak: ${change>=0?'+':''}${fmt(change,2)}%</div>
+    <div style="margin-top:8px;font-size:10px;color:var(--tm)">Model: MLR ${m.transform} | ${m.sector}</div>`;
+
+  mkChart('chShock',{type:'bar',data:{labels:['Before','After'],datasets:[{data:[baseDisp,shockDisp],backgroundColor:['rgba(59,130,246,.6)',change>=0?'rgba(34,197,94,.6)':'rgba(239,68,68,.6)'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+}
+
+function saveScenario(){if(!mlrModel)return alert('Run MLR dulu');const nm=prompt('Nama skenario:');if(!nm)return;const shocks={};mlrModel.selectedIdx.forEach((mi,i)=>{shocks[MACRO[mi].name]=+document.getElementById('shockPct_'+i).value});SCENARIOS.push({name:nm,date:new Date().toLocaleString('id-ID'),sector:mlrModel.sector,shocks});renderScenarios()}
+function renderScenarios(){const w=document.getElementById('scenarioList');w.innerHTML='';SCENARIOS.forEach((s,i)=>{w.innerHTML+=`<div class="scenario-item"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong> — ${s.sector}<br><span style="font-size:9px;color:var(--tm)">${s.date}</span></div><div><button class="btn xs" onclick="loadScenario(${i})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Load</button> <button class="btn xs dng" onclick="SCENARIOS.splice(${i},1);renderScenarios()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></div><div style="font-size:9px;color:var(--tm);margin-top:4px">${Object.entries(s.shocks).map(([k,v])=>k+': '+v+'%').join(' | ')}</div></div>`})}
+function loadScenario(i){const s=SCENARIOS[i];if(!mlrModel||mlrModel.sector!==s.sector)return alert('Jalankan MLR untuk sektor '+s.sector+' terlebih dahulu');mlrModel.selectedIdx.forEach((mi,j)=>{const nm=MACRO[mi].name;if(s.shocks[nm]!==undefined)document.getElementById('shockPct_'+j).value=s.shocks[nm]});runShock()}
+
+// =========================================================================
+// PROJECTION VERSIONS
+// =========================================================================
+function saveProjectionVersion(){const nm=prompt('Nama versi:');if(!nm)return;const v={name:nm,date:new Date().toLocaleString('id-ID'),model:mlrModel?{sector:mlrModel.sector,mqi:mlrModel.mqi.total,category:mlrModel.mqi.category}:null};PROJ_VERSIONS.push(v);renderProjVersions()}
+function renderProjVersions(){const w=document.getElementById('projVersions');w.innerHTML='';if(PROJ_VERSIONS.length===0){w.innerHTML='<p style="font-size:11px;color:var(--tm)">Belum ada versi tersimpan.</p>';return}PROJ_VERSIONS.forEach((v,i)=>{w.innerHTML+=`<div class="version-item"><div><div class="v-label">${v.name}</div><div class="v-date">${v.date}${v.model?' | '+v.model.sector+' MQI: '+fmt(v.model.mqi,0)+' ('+v.model.category+')':''}</div></div><button class="btn xs dng" onclick="PROJ_VERSIONS.splice(${i},1);renderProjVersions()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`})}
+
+// =========================================================================
+// RISK REGISTER
+// =========================================================================
+function populateRiskCatFilter(){const sel=document.getElementById('riskCatFilter');sel.innerHTML='<option value="all">Semua Kategori</option>';RISK_CATS.forEach(c=>{sel.innerHTML+=`<option value="${c}">${c}</option>`});const rsel=document.getElementById('rCat');rsel.innerHTML='';RISK_CATS.forEach(c=>{rsel.innerHTML+=`<option>${c}</option>`})}
+
+function renderRisks(){
+  const filter=document.getElementById('riskCatFilter').value;
+  const filtered=filter==='all'?RISKS:RISKS.filter(r=>r.cat===filter);
+  const tb=document.getElementById('tbRisks');tb.innerHTML='';
+  filtered.forEach((r,i)=>{
+    const score=r.like*r.impact;const cls=score>=16?'crit':score>=9?'high':score>=4?'med':'low';
+    const ri=RISKS.indexOf(r);
+    tb.innerHTML+=`<tr onclick="editRisk(${ri})" style="cursor:pointer"><td>${ri+1}</td><td>${r.name}</td><td>${r.cat}</td><td>${r.like}</td><td>${r.impact}</td><td><span class="risk-score ${cls}">${score}</span></td><td>${r.status}</td><td><button class="btn xs" onclick="event.stopPropagation();editRisk(${ri})"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>`;
+  });
+  renderRiskMatrix();renderRiskCharts();
+}
+
+function openRiskModal(idx){
+  document.getElementById('riskIdx').value=idx;
+  if(idx>=0){const r=RISKS[idx];document.getElementById('riskModalTitle').textContent='Edit Risiko';document.getElementById('rName').value=r.name;document.getElementById('rCat').value=r.cat;document.getElementById('rLike').value=r.like;document.getElementById('rImp').value=r.impact;document.getElementById('rTrig').value=r.trigger||'';document.getElementById('rMit').value=r.mit||'';document.getElementById('rPIC').value=r.pic||'';document.getElementById('rSts').value=r.status;document.getElementById('rNotes').value=r.notes||''}
+  else{document.getElementById('riskModalTitle').textContent='Tambah Risiko';document.getElementById('rName').value='';document.getElementById('rLike').value=3;document.getElementById('rImp').value=3;document.getElementById('rTrig').value='';document.getElementById('rMit').value='';document.getElementById('rPIC').value='';document.getElementById('rSts').value='Open';document.getElementById('rNotes').value=''}
+  openModal('riskModal');
+}
+function editRisk(i){openRiskModal(i)}
+function saveRisk(){
+  const idx=+document.getElementById('riskIdx').value;
+  const r={name:document.getElementById('rName').value,cat:document.getElementById('rCat').value,like:+document.getElementById('rLike').value,impact:+document.getElementById('rImp').value,trigger:document.getElementById('rTrig').value,mit:document.getElementById('rMit').value,pic:document.getElementById('rPIC').value,status:document.getElementById('rSts').value,notes:document.getElementById('rNotes').value};
+  if(idx>=0)RISKS[idx]=r;else RISKS.push(r);closeModal('riskModal');renderRisks();
+}
+function deleteRisk(){const idx=+document.getElementById('riskIdx').value;if(idx>=0&&confirm('Hapus risiko ini?')){RISKS.splice(idx,1);closeModal('riskModal');renderRisks()}}
+
+function renderRiskMatrix(){
+  const w=document.getElementById('riskMatrixWrap');
+  const colors=[[1,'#22c55e'],[4,'#06b6d4'],[9,'#f59e0b'],[16,'#ef4444']];
+  function gc(s){for(let i=colors.length-1;i>=0;i--)if(s>=colors[i][0])return colors[i][1];return '#22c55e'}
+  let h='<div class="risk-matrix">';
+  for(let row=5;row>=1;row--){
+    h+=`<div class="lbl">${row}</div>`;
+    for(let col=1;col<=5;col++){
+      const s=row*col;const count=RISKS.filter(r=>r.like===col&&r.impact===row).length;
+      h+=`<div class="cell" style="background:${gc(s)};opacity:${count>0?1:.25}">${count>0?count:''}</div>`;
+    }
+  }
+  h+=`<div></div>`;for(let c=1;c<=5;c++)h+=`<div class="lbl">${c}</div>`;
+  h+='</div><div style="font-size:8px;color:var(--tm);text-align:center">Likelihood &rarr; | Impact &uarr;</div>';
+  w.innerHTML=h;
+}
+
+function renderRiskCharts(){
+  // Distribution by category
+  const cats={};RISK_CATS.forEach(c=>{cats[c]=RISKS.filter(r=>r.cat===c).length});
+  const catLabels=Object.keys(cats).filter(k=>cats[k]>0);
+  mkChart('chRiskDist',{type:'doughnut',data:{labels:catLabels,datasets:[{data:catLabels.map(c=>cats[c]),backgroundColor:COLORS.slice(0,catLabels.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8896b3',font:{size:8}}}}}});
+
+  // Impact
+  const impGroups={Kritis:0,Tinggi:0,Sedang:0,Rendah:0};RISKS.forEach(r=>{const s=r.like*r.impact;if(s>=16)impGroups.Kritis++;else if(s>=9)impGroups.Tinggi++;else if(s>=4)impGroups.Sedang++;else impGroups.Rendah++});
+  mkChart('chRiskImpact',{type:'bar',data:{labels:Object.keys(impGroups),datasets:[{data:Object.values(impGroups),backgroundColor:['#ef4444','#f59e0b','#06b6d4','#22c55e'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8896b3',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#8896b3',font:{size:9}},grid:{color:'rgba(30,45,74,.3)'}}}}});
+
+  // Balance
+  const mit=RISKS.filter(r=>r.status==='Mitigated'||r.status==='Closed').length;const unmit=RISKS.length-mit;
+  mkChart('chRiskBal',{type:'doughnut',data:{labels:['Mitigated/Closed','Open/Monitoring'],datasets:[{data:[mit,unmit],backgroundColor:['#22c55e','#ef4444'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8896b3',font:{size:9}}}}}});
+}
+
+// =========================================================================
+// AI FUNCTIONS
+// =========================================================================
+async function callAI(prompt){
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})});const d=await r.json();return d.content.map(c=>c.text||'').join('')}catch(e){return 'Error: '+e.message}
+}
+
+async function getAImlr(){
+  if(!mlrModel)return;
+  const box=document.getElementById('mlrAIBox');box.innerHTML='<div class="ai-box"><div class="ai-label"><span class="spinner"></span> Generating insight...</div></div>';
+  const ctx=`MLR analysis for ${mlrModel.sectorFull} PDRB Bali. Variables: ${mlrModel.varNames.slice(1).join(', ')}. R2=${fmt(mlrModel.stats.r2,4)}, AdjR2=${fmt(mlrModel.stats.adjR2,4)}, MAPE=${fmt(mlrModel.stats.mape,2)}%, DW=${fmt(mlrModel.stats.dw,3)}, MQI=${fmt(mlrModel.mqi.total,1)} (${mlrModel.mqi.category}). Coefficients: ${mlrModel.varNames.map((n,j)=>n+'='+fmt(mlrModel.coefs[j],4)).join(', ')}. Significant vars (p<0.05): ${mlrModel.varNames.filter((_,j)=>mlrModel.stats.pValues[j]<0.05).join(', ')}.`;
+  const txt=await callAI('Sebagai ekonom Bank Indonesia, analisis hasil MLR berikut untuk PDRB sektoral Bali. Berikan insight singkat dalam Bahasa Indonesia (3-5 paragraf). '+ctx);
+  box.innerHTML=`<div class="ai-box"><div class="ai-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Analytical Insight</div>${txt}</div>`;
+}
+
+async function getAIShock(){
+  if(!mlrModel)return;
+  const box=document.getElementById('shockAIBox');box.innerHTML='<div class="ai-box"><div class="ai-label"><span class="spinner"></span> Generating insight...</div></div>';
+  const shocks=mlrModel.selectedIdx.map((mi,i)=>MACRO[mi].name+': '+document.getElementById('shockPct_'+i).value+'%').join(', ');
+  const txt=await callAI('Sebagai ekonom Bank Indonesia, analisis dampak shock berikut terhadap PDRB '+mlrModel.sector+' Bali. Berikan insight singkat dalam Bahasa Indonesia (2-3 paragraf). Shock: '+shocks);
+  box.innerHTML=`<div class="ai-box"><div class="ai-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Shock Analysis</div>${txt}</div>`;
+}
+
+async function getAIArima(){
+  const box=document.getElementById('arimaAIBox');box.innerHTML='<div class="ai-box"><div class="ai-label"><span class="spinner"></span> Generating insight...</div></div>';
+  const title=document.getElementById('arimaChTitle').textContent;
+  const txt=await callAI('Sebagai ekonom Bank Indonesia, berikan insight singkat dalam Bahasa Indonesia (2-3 paragraf) tentang proyeksi ARIMA: '+title);
+  box.innerHTML=`<div class="ai-box"><div class="ai-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> ARIMA Insight</div>${txt}</div>`;
+}
+
+async function getAIDataProj(){
+  if(!mlrModel)return;
+  const box=document.getElementById('dpAIBox');box.innerHTML='<div class="ai-box"><div class="ai-label"><span class="spinner"></span> Generating insight...</div></div>';
+  const vals=mlrModel.selectedIdx.map((mi,i)=>MACRO[mi].name+': '+document.getElementById('dpVal_'+i).value).join(', ');
+  const txt=await callAI('Sebagai ekonom Bank Indonesia, analisis proyeksi data berikut terhadap PDRB '+mlrModel.sector+' Bali menggunakan MLR. Berikan insight singkat dalam Bahasa Indonesia (2-3 paragraf). Input: '+vals);
+  box.innerHTML=`<div class="ai-box"><div class="ai-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><path d="M12 2a4 4 0 014 4v2a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M16 12h2a2 2 0 012 2v1a2 2 0 01-2 2h-1"/><path d="M8 12H6a2 2 0 00-2 2v1a2 2 0 002 2h1"/><path d="M12 16v6"/></svg> Projection Insight</div>${txt}</div>`;
+}
+
+// =========================================================================
+// INITIALIZATION
+// =========================================================================
+function init(){
+  document.getElementById('dtNow').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  loadTrackingData();
+  generateKPIs();
+  renderTrackingTable();
+  renderQTable();
+  refreshOvCharts();
+  renderActualBaselineChart();
+  renderSelisihChart();
+  buildExplorer();
+  setTimeout(()=>renderExplorerCharts(),100);
+  renderPromptTable();
+  renderPromptCharts();
+  renderTargetTable();
+  renderTargetCharts();
+  populateMLROptions();
+  updateArimaSeriesOpts();
+  populateRiskCatFilter();
+  renderRisks();
+  renderScenarios();
+  renderProjVersions();
+
+  // Populate addSec dropdown
+  const addSec=document.getElementById('addSec');
+  SECTORS.forEach(s=>{addSec.innerHTML+=`<option value="${s.id}">${s.name}</option>`});
+}
+init();
+</script>
+</body>
+</html>

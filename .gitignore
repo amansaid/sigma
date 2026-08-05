@@ -1,0 +1,9 @@
+data_store/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.xlsx
+!**/fixtures/**
+.DS_Store
