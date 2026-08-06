@@ -25,8 +25,11 @@ from data.persist import (
     load_active_excel_bytes,
     load_active_meta,
     load_history_bytes,
+    load_history_state,
     load_risk_profile,
     load_tracking_asesmen,
+    reset_app_data,
+    clear_active_excel,
     save_active_excel,
     save_history_snapshot,
     save_risk_profile,
@@ -232,6 +235,11 @@ def put_risk_profile(body: RiskProfilePayload):
 class HistorySaveRequest(BaseModel):
     label: str | None = None
     note: str | None = None
+    # State lengkap saat snapshot (risiko, tracking, asesmen)
+    risk_profile: dict[str, Any] | None = None
+    tracking: dict[str, Any] | None = None
+    tracking_asesmen: dict[str, Any] | None = None
+    allow_empty_excel: bool = False
 
 
 class TrackingAsesmenPayload(BaseModel):
@@ -239,59 +247,153 @@ class TrackingAsesmenPayload(BaseModel):
     slides: dict[str, Any] = Field(default_factory=dict)
 
 
+@app.post("/api/reset")
+def post_reset_all():
+    """Kosongkan Excel aktif + profil risiko + asesmen tracking (history tetap aman)."""
+    global ACTIVE_DATASET_ID
+    DATASETS.clear()
+    ACTIVE_DATASET_ID = None
+    payload = reset_app_data()
+    return {
+        "ok": True,
+        "message": "Data aktif dikosongkan (Excel, risiko, asesmen). History snapshot tidak dihapus.",
+        "bundle": {
+            "risk_profile": payload["risk_profile"],
+            "tracking_asesmen": payload["tracking_asesmen"],
+            "empty_excel": True,
+        },
+    }
+
+
 @app.get("/api/history")
 def get_history_list():
-    """Daftar snapshot Excel yang disimpan manual."""
+    """Daftar snapshot yang disimpan manual (Excel + state)."""
     return {"items": list_history()}
 
 
 @app.post("/api/history")
 def post_history_save(body: HistorySaveRequest = HistorySaveRequest()):
-    """Simpan Excel aktif ke history (tidak ter-overwrite oleh upload baru)."""
+    """Simpan Excel aktif + profil risiko + tracking + asesmen ke history."""
+    bundle = {
+        "risk_profile": body.risk_profile,
+        "tracking": body.tracking,
+        "tracking_asesmen": body.tracking_asesmen,
+        "empty_excel": body.allow_empty_excel and load_active_excel_bytes() is None,
+    }
     try:
         entry = save_history_snapshot(
             label=body.label,
             note=body.note,
+            bundle=bundle,
+            allow_empty_excel=body.allow_empty_excel,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Gagal simpan history: {exc}") from exc
-    return {"ok": True, "item": entry, "message": "Snapshot Excel disimpan ke history."}
+    msg = "Snapshot lengkap disimpan (Excel + risiko + tracking + asesmen)."
+    if entry.get("empty_excel"):
+        msg = "Snapshot kosong disimpan (tanpa Excel — cocok untuk label 'reset data')."
+    return {"ok": True, "item": entry, "message": msg}
 
 
 @app.post("/api/history/{history_id}/restore")
 def post_history_restore(history_id: str):
-    """Muat ulang snapshot history menjadi dataset aktif."""
+    """Muat ulang snapshot: Excel aktif + kembalikan state risiko/tracking/asesmen."""
     loaded = load_history_bytes(history_id)
     if not loaded:
         raise HTTPException(status_code=404, detail="History tidak ditemukan.")
     entry, content = loaded
-    filename = entry.get("filename") or "history.xlsx"
-    try:
-        parsed = parse_excel(content, filename=filename)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Gagal memproses Excel history: {exc}") from exc
+    state = load_history_state(history_id) or {}
+    empty_excel = bool(entry.get("empty_excel") or state.get("empty_excel") or not content)
 
     global ACTIVE_DATASET_ID
     DATASETS.clear()
-    dataset_id = str(uuid.uuid4())
-    DATASETS[dataset_id] = parsed
-    ACTIVE_DATASET_ID = dataset_id
-    try:
-        save_active_excel(dataset_id, parsed["filename"], content, summary=parsed.get("summary"))
-    except Exception as exc:
-        print(f"[SIGMA] Gagal simpan Excel history ke aktif: {exc}")
+    ACTIVE_DATASET_ID = None
+    dataset_id = None
+    parsed_summary: list = []
+    parsed_filename = entry.get("filename") or ""
+    sheets_found: list = []
+
+    if not empty_excel:
+        filename = entry.get("filename") or "history.xlsx"
+        try:
+            parsed = parse_excel(content, filename=filename)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Gagal memproses Excel history: {exc}") from exc
+
+        dataset_id = str(uuid.uuid4())
+        DATASETS[dataset_id] = parsed
+        ACTIVE_DATASET_ID = dataset_id
+        parsed_summary = parsed.get("summary") or []
+        parsed_filename = parsed["filename"]
+        sheets_found = parsed.get("sheets_found") or []
+        try:
+            save_active_excel(dataset_id, parsed["filename"], content, summary=parsed.get("summary"))
+        except Exception as exc:
+            print(f"[SIGMA] Gagal simpan Excel history ke aktif: {exc}")
+    else:
+        try:
+            clear_active_excel()
+        except Exception as exc:
+            print(f"[SIGMA] Gagal clear Excel saat restore kosong: {exc}")
+
+    # Terapkan state ke file aktif di server agar konsisten setelah restore
+    risk = state.get("risk_profile")
+    if isinstance(risk, dict) and (risk.get("data") is not None or risk.get("meta") is not None):
+        try:
+            save_risk_profile({
+                "data": risk.get("data") or {"pdrb": [], "inflasi": []},
+                "meta": risk.get("meta") or {},
+            })
+        except Exception as exc:
+            print(f"[SIGMA] Gagal restore risk profile dari history: {exc}")
+    elif empty_excel:
+        save_risk_profile({"data": {"pdrb": [], "inflasi": []}, "meta": {}})
+
+    asm = state.get("tracking_asesmen")
+    if isinstance(asm, dict):
+        try:
+            save_tracking_asesmen({
+                "meta": asm.get("meta") or {},
+                "slides": asm.get("slides") or {},
+            })
+        except Exception as exc:
+            print(f"[SIGMA] Gagal restore asesmen dari history: {exc}")
+    elif empty_excel:
+        save_tracking_asesmen({"meta": {}, "slides": {}})
 
     return {
         "dataset_id": dataset_id,
-        "filename": parsed["filename"],
-        "sheets_found": parsed["sheets_found"],
-        "summary": parsed["summary"],
+        "filename": parsed_filename,
+        "sheets_found": sheets_found,
+        "summary": parsed_summary,
         "history_id": history_id,
-        "message": f"History '{entry.get('label')}' berhasil dimuat sebagai dataset aktif.",
+        "label": entry.get("label"),
+        "empty_excel": empty_excel,
+        "bundle": {
+            "risk_profile": risk if isinstance(risk, dict) else (
+                {"data": {"pdrb": [], "inflasi": []}, "meta": {}} if empty_excel else None
+            ),
+            "tracking": state.get("tracking") if isinstance(state.get("tracking"), dict) else (
+                {"period": {}, "data": [], "fromExcel": False} if empty_excel else None
+            ),
+            "tracking_asesmen": asm if isinstance(asm, dict) else (
+                {"meta": {}, "slides": {}} if empty_excel else None
+            ),
+            "has_bundle": bool(state) or empty_excel,
+            "empty_excel": empty_excel,
+        },
+        "message": (
+            f"Snapshot '{entry.get('label')}' dimuat (data kosong / reset)."
+            if empty_excel
+            else (
+                f"Snapshot '{entry.get('label')}' dimuat: Excel + "
+                + ("state lengkap." if state else "Excel saja (snapshot lama tanpa state).")
+            )
+        ),
         "persisted": True,
     }
 

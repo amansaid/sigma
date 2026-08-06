@@ -463,13 +463,20 @@ DATA ARTIKEL (arah_lokal = hint klasifikasi lokal, boleh dikoreksi jika salah):
     ):
         analysis["downside_factors"] = down_titles[:5]
 
+    # Narasi & n_articles selalu mengikuti isu yang benar-benar ditampilkan
+    # (hindari teks LLM "6 berita" padahal hanya 4 yang lolos merge)
+    synced = _fallback_analysis(isu, komponen)
+    analysis["narasi_singkat"] = synced["narasi_singkat"]
+    if not analysis.get("kesimpulan_dominan"):
+        analysis["kesimpulan_dominan"] = synced["kesimpulan_dominan"]
+
     return {
         "query": query,
         "search_query": search_q,
         "komponen": komponen,
         "section": section,
         "source": source,
-        "n_articles": len(articles),
+        "n_articles": len(isu),
         "isu": isu,
         "upside_factors": analysis["upside_factors"],
         "downside_factors": analysis["downside_factors"],
@@ -478,7 +485,7 @@ DATA ARTIKEL (arah_lokal = hint klasifikasi lokal, boleh dikoreksi jika salah):
         "note": (
             "Tautan dari Google News RSS. Badge Upside/Downside = judgment dampak ekonomi "
             "(positif vs tekanan risiko), bukan sekadar tone berita."
-            if articles
+            if isu
             else "Tidak ada berita ditemukan untuk kata kunci ini. Coba ubah kata kunci."
         ),
     }
