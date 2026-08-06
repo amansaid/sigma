@@ -1,6 +1,6 @@
 # SIGMA — KPw Bank Indonesia Provinsi Bali
 
-Jalankan lokal:
+## Jalankan lokal
 ```
 cd backend
 pip install -r requirements.txt
@@ -10,66 +10,102 @@ python -m uvicorn main:app --reload --port 8000
 Buka dashboard: http://127.0.0.1:8000/app/  
 API docs:       http://127.0.0.1:8000/docs
 
-Login:
-  Password: kpwbalipcpm40
-  (disimpan di session browser; klik Keluar untuk logout)
+Login password: `kpwbalipcpm40`
 
-AI Insight / Risk / Asesmen Tracking:
-  - Tanpa API key: tetap jalan (mode lokal)
-  - LLM murah (disarankan): DeepSeek
-      $env:DEEPSEEK_API_KEY="sk-..."
-      $env:SIGMA_LLM_PROVIDER="deepseek"
-  - Alternatif: Anthropic
-      $env:ANTHROPIC_API_KEY="sk-ant-..."
-      $env:SIGMA_LLM_PROVIDER="anthropic"
-
----
+AI (opsional):
+```
+$env:DEEPSEEK_API_KEY="sk-..."
+$env:SIGMA_LLM_PROVIDER="deepseek"
+```
 
 ## Persistensi data
 
 | Data | Perilaku |
 |------|----------|
-| Excel | Tersimpan di server sampai **upload Excel baru** (lalu diganti) |
-| Identifikasi / profil risiko | **Selalu tersimpan**, tidak ikut terhapus saat Excel diganti |
-
-Folder data: `SIGMA_DATA_DIR` (default lokal `data_store/`, di Railway `/data`).
+| Excel | Tersimpan sampai **upload Excel baru** |
+| Identifikasi / profil risiko | **Selalu tersimpan** (tidak ikut hilang saat Excel diganti) |
 
 ---
 
-## Deploy Railway Free (langkah demi langkah)
+## Deploy Oracle Cloud Always Free (disarankan jika ingin gratis)
 
-### 1. Siapkan akun & repo
-1. Buat akun di https://railway.app (bisa login GitHub)
-2. Push project SIGMA ke GitHub (repo privat OK)
-3. Di Railway: **New Project** → **Deploy from GitHub repo** → pilih repo SIGMA
+### A. Buat akun & VM
+1. Daftar: https://cloud.oracle.com/free  
+   - Pakai kartu kredit untuk verifikasi (biasanya **tidak ditagih** jika tetap di Always Free)
+2. Setelah masuk console: **Create a VM instance**
+3. Shape yang disarankan (Always Free):
+   - **VM.Standard.A1.Flex** (Ampere ARM) — 2 OCPU + 12 GB RAM (aman untuk pandas/forecast)  
+   - Atau AMD: `VM.Standard.E2.1.Micro` (1 GB RAM — pas-pasan)
+4. Image: **Canonical Ubuntu 22.04** (pilih ARM jika pakai A1)
+5. Networking: centang **Assign a public IPv4 address**
+6. Upload / generate **SSH key** (simpan private key `.pem` / `.key`)
+7. Create instance → catat **Public IP**
 
-### 2. Volume (penting agar data tidak hilang)
-Tanpa volume, data hilang tiap redeploy.
+### B. Buka port firewall
+1. Di instance → **Subnet** → **Security List** → **Ingress Rules** → Add:
+   - Source: `0.0.0.0/0`
+   - Destination port: `8000` (atau `80` jika nanti pakai nginx)
+2. Di dalam VM nanti juga buka ufw (lihat perintah di bawah)
 
-1. Buka service yang sudah dibuat
-2. Tab **Settings** → **Volumes** → **Add Volume**
-3. Mount path: `/data`
-4. Size: **0.5 GB** (batas Free) sudah cukup untuk Excel + JSON risiko
-
-### 3. Variables (opsional)
-Di **Variables**, bisa tambah:
+### C. SSH & install Docker
+Dari PC (PowerShell), ganti path key & IP:
+```powershell
+ssh -i "C:\path\to\ssh-key.key" ubuntu@PUBLIC_IP
 ```
-SIGMA_DATA_DIR=/data
-DEEPSEEK_API_KEY=sk-...
-SIGMA_LLM_PROVIDER=deepseek
+
+Di dalam VM (Ubuntu):
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 git
+sudo usermod -aG docker ubuntu
+# logout/login SSH sekali agar group docker aktif
+exit
 ```
-(`PORT` diisi otomatis oleh Railway.)
+SSH masuk lagi, lalu:
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 8000/tcp
+sudo ufw --force enable
+```
 
-### 4. Generate domain
-Settings → **Networking** → **Generate Domain**  
-Buka URL itu → `/app/` (atau root `/` akan redirect).
+### D. Clone & jalankan SIGMA
+```bash
+git clone https://github.com/USERNAME/REPO-SIGMA.git
+cd REPO-SIGMA
+docker compose up -d --build
+```
 
-### 5. Cek
-- `https://YOUR-APP.up.railway.app/api/health` → `"status":"ok"`
-- Login → upload Excel sekali → refresh halaman → data masih ada
-- Isi profil risiko → refresh / ganti Excel → risiko tetap ada
+Cek:
+```bash
+curl http://127.0.0.1:8000/api/health
+```
 
-### Catatan Free tier
-- RAM terbatas (~0.5 GB). Forecast berat bisa lambat / OOM → naik Hobby ($5) jika perlu.
-- Volume Free max 0.5 GB.
-- Setelah trial, pastikan plan Free masih aktif / usage limit tidak habis.
+Buka di browser: `http://PUBLIC_IP:8000/app/`
+
+Data Excel + risiko tersimpan di Docker volume `sigma_data` (survive restart container).
+
+### E. Update aplikasi nanti
+```bash
+cd REPO-SIGMA
+git pull
+docker compose up -d --build
+```
+
+### F. (Opsional) API key LLM
+Edit `docker-compose.yml` bagian `environment`, lalu:
+```bash
+docker compose up -d
+```
+
+---
+
+## Catatan Always Free
+- Kapasitas Ampere di region tertentu bisa **habis** (“Out of capacity”) → coba region lain (mis. Singapore / Japan) atau coba lagi nanti
+- Jangan upgrade ke shape berbayar kalau ingin tetap gratis
+- Simpan SSH key dengan aman
+- Password login dashboard SIGMA masih di frontend; untuk produksi sebaiknya diganti / dikunci jaringan
+
+---
+
+## Railway (berbayar setelah trial)
+Trial habis → perlu **Hobby ~$5/bulan**. Lihat riwayat setup volume `/data` jika kembali ke Railway.

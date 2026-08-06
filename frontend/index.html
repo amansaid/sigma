@@ -36,7 +36,8 @@
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100vh;font-size:13.5px;line-height:1.45}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--s2)}::-webkit-scrollbar-thumb{background:#9aafc0;border-radius:2px}
-.hdr{background:linear-gradient(90deg,var(--hdr1) 0%,var(--hdr2) 100%);border-bottom:3px solid #86b3d1;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr{background:linear-gradient(90deg,var(--hdr1) 0%,var(--hdr2) 100%);border-bottom:3px solid #86b3d1;padding:0;display:flex;flex-direction:column;position:sticky;top:0;z-index:100}
+.hdr-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 28px;gap:10px;width:100%}
 .hdr h1{font-size:20px;font-weight:800;letter-spacing:-.3px;color:#fff}.hdr h1 span{color:#9fd0f0}
 .hdr-sub{font-size:10px;color:rgba(255,255,255,.78);letter-spacing:.8px;text-transform:uppercase;margin-top:2px;font-weight:600}
 .hdr-l{display:flex;align-items:center;gap:12px;min-width:0}.hdr-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -59,6 +60,19 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
 .page-hero{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--bd)}
 .page-hero h2{font-size:22px;font-weight:800;color:var(--acc2);letter-spacing:-.3px}
 .page-hero p{font-size:12px;color:var(--tm);margin-top:4px;max-width:720px}
+.ticker-wrap{background:rgba(0,0,0,.22);border:none;border-bottom:1px solid rgba(134,179,209,.35);border-radius:0;margin:0;overflow:hidden;position:relative;width:100%}
+.ticker-inner{display:flex;align-items:center;gap:0;white-space:nowrap;overflow:hidden;padding:6px 0}
+.ticker-label{flex:0 0 auto;padding:0 14px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#9fd0f0;border-right:1px solid rgba(255,255,255,.2)}
+.ticker-track{flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.ticker-content{display:inline-block;padding-left:100%;animation:ticker-scroll 45s linear infinite;font-size:11px;font-weight:600;color:#fff}
+.ticker-content:hover{animation-play-state:paused}
+.ticker-item{display:inline-block;padding:0 28px}
+.ticker-item .up{color:#7dcea0}.ticker-item .dn{color:#f5a3a3}.ticker-item .st{color:#9fd0f0}
+@keyframes ticker-scroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.export-bar{position:absolute;top:10px;right:10px;display:flex;gap:3px;z-index:2;opacity:.55;transition:opacity .15s}
+.cbox:hover .export-bar,.panel:hover .export-bar,.export-host:hover .export-bar{opacity:1}
+.export-bar .btn{padding:2px 6px;font-size:9px;background:var(--s1)}
+.ct-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .tabs{display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid var(--acc2);overflow-x:auto;background:transparent;padding:0;border-radius:0;box-shadow:none}
 .tab{padding:10px 18px;border:none;background:none;color:var(--tm);font-size:12px;font-weight:700;cursor:pointer;border-radius:0;font-family:inherit;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
 .tab:hover{color:var(--acc)}.tab.on{background:transparent;color:var(--acc2);border-bottom-color:var(--acc)}
@@ -292,7 +306,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
 .asm-adjust{margin-top:10px;padding-top:8px;border-top:1px dashed #94a3b8}
 .asm-adjust label{font-size:10px;font-weight:700;color:#0055a4;display:block;margin-bottom:4px}
 .app-shell.locked{display:none}
-@media(max-width:900px){.cgrid,.cgrid.t3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.hdr{flex-direction:column;gap:8px;align-items:flex-start}.shock-row,.shock-row.t3,.shock-row.t4{grid-template-columns:1fr 1fr}.proj-grid{grid-template-columns:1fr}.risk-matrix{font-size:7px}}
+@media(max-width:900px){.cgrid,.cgrid.t3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.hdr-bar{flex-direction:column;gap:8px;align-items:flex-start}.shock-row,.shock-row.t3,.shock-row.t4{grid-template-columns:1fr 1fr}.proj-grid{grid-template-columns:1fr}.risk-matrix{font-size:7px}}
 </style>
 </head>
 <body>
@@ -313,17 +327,24 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
 
 <div class="app-shell locked" id="appShell">
 <div class="hdr">
-  <div class="hdr-l">
-    <img class="logo-img logo-hdr" src="/static/assets/logo-sigma-kpw-bali.png" alt="SIGMA KPw Bali">
+  <div class="ticker-wrap" id="nowcastTicker" title="Ringkasan tracking / nowcast sektoral">
+    <div class="ticker-inner">
+      <div class="ticker-label">Nowcast</div>
+      <div class="ticker-track"><div class="ticker-content" id="nowcastTickerText">Upload Excel untuk menampilkan running text nowcast…</div></div>
+    </div>
   </div>
-  <div class="hdr-r">
-    <span style="font-size:10px;margin-right:8px" id="dtNow"></span>
-    <span id="apiStatus" style="font-size:9px;margin-right:4px" title="Status API backend">API: —</span>
-    <button class="btn sm" onclick="openModal('uploadModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload Excel</button>
-    <button class="btn sm" onclick="goDetailData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Detail Data</button>
-    <button class="btn sm" onclick="downloadAllData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Data</button>
-    <button class="btn sm" onclick="downloadAllCharts()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Grafik</button>
-    <button class="btn sm" onclick="logoutSigma()" title="Keluar">Keluar</button>
+  <div class="hdr-bar">
+    <div class="hdr-l">
+      <img class="logo-img logo-hdr" src="/static/assets/logo-sigma-kpw-bali.png" alt="SIGMA KPw Bali">
+    </div>
+    <div class="hdr-r">
+      <span style="font-size:10px;margin-right:8px" id="dtNow"></span>
+      <span id="apiStatus" style="font-size:9px;margin-right:4px" title="Status API backend">API: —</span>
+      <button class="btn sm" onclick="openModal('uploadModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload Excel</button>
+      <button class="btn sm" onclick="openHistoryModal()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</button>
+      <button class="btn sm" onclick="goDetailData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Detail Data</button>
+      <button class="btn sm" onclick="logoutSigma()" title="Keluar">Keluar</button>
+    </div>
   </div>
 </div>
 <div class="wrap">
@@ -331,7 +352,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
     <img class="logo-img logo-hero" src="/static/assets/logo-sigma-kpw-bali.png" alt="SIGMA">
     <div style="flex:1;min-width:200px">
       <h2>Economic Outlook · Bali</h2>
-      <p>Dashboard asesmen makroekonomi sektoral — visualisasi dan proyeksi PDRB mengikuti gaya laporan Economic Outlook (OECD).</p>
+      <p>Dashboard asesmen makroekonomi sektoral — visualisasi dan proyeksi PDRB Bali.</p>
     </div>
   </div>
   <div class="tabs">
@@ -357,6 +378,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
       </div>
       <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
         <div class="ct" style="flex:1">Summary Tracking PDRB — 5 Sektor Fokus</div>
+        <button class="btn xs" onclick="dlTableXlsx('tblTracking','SIGMA_Tracking')" title="Download tabel Excel">XLSX</button>
+        <button class="btn xs" onclick="dlElementPng('tblTracking','SIGMA_Tracking')" title="Download tabel PNG">PNG</button>
         <button class="btn sm" onclick="openModal('addTrackingModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah</button>
         <button class="btn suc" onclick="saveTrackingData()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan</button>
         <button class="btn sm" onclick="exportTrackingExcel()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg> Excel</button>
@@ -374,7 +397,6 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
               <th>Arah<br>Pertumbuhan</th>
               <th>Indikator Utama</th>
               <th>Asesmen</th>
-              <th style="width:30px"></th>
             </tr>
           </thead>
           <tbody id="tbTracking"></tbody>
@@ -407,7 +429,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px">
           <div>
-            <h4 style="margin:0">Tracking Assessment AI — Format REKDA / KEKD</h4>
+            <h4 style="margin:0">Tracking Assessment AI</h4>
             <p style="font-size:11px;color:var(--tm);margin-top:4px">Angka diambil dari Overview (Excel): pertumbuhan YoY &amp; tracking. Semua kolom &amp; asesmen bisa diedit. Satu slide per komponen seperti lampiran.</p>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
@@ -691,10 +713,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
           </div>
           <div>
             <label style="font-size:9px;color:var(--tm);display:block;margin-bottom:3px">Komponen</label>
-            <select id="prPdrbKomp" style="padding:7px 10px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
+            <select id="prPdrbKomp" onchange="onPRKompSelectChange('pdrb')" style="padding:7px 10px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
               <option>PDRB Lapangan Usaha</option>
               <option>PDRB Permintaan</option>
+              <option value="__other__">Lainnya (tulis sendiri)…</option>
             </select>
+            <input id="prPdrbKompOther" placeholder="Nama komponen lain…" style="display:none;width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
           </div>
           <button class="btn ai" onclick="aiSearchPR('pdrb')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Cari &amp; Analisis</button>
         </div>
@@ -712,8 +736,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
           </div>
         </div>
         <div class="pr-slide-editbar">
-          <label>Ringkasan keseluruhan tahun (teks merah di slide)</label>
-          <textarea id="prPdrbSummary" placeholder="Contoh: Risiko pertumbuhan ekonomi Bali keseluruhan tahun 2026 cenderung downside..." onchange="savePRSummary('pdrb')"></textarea>
+          <label>Ringkasan (teks merah di slide)</label>
+          <textarea id="prPdrbSummary" placeholder="Contoh: Risiko pertumbuhan ekonomi Bali 2026 cenderung downside..." onchange="savePRSummary('pdrb')"></textarea>
         </div>
         <div id="prPdrbDocs"></div>
       </div>
@@ -730,11 +754,13 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
           </div>
           <div>
             <label style="font-size:9px;color:var(--tm);display:block;margin-bottom:3px">Komponen</label>
-            <select id="prInflasiKomp" style="padding:7px 10px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
+            <select id="prInflasiKomp" onchange="onPRKompSelectChange('inflasi')" style="padding:7px 10px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
               <option>Volatile Food</option>
               <option>Core Inflation</option>
               <option>Administered Prices</option>
+              <option value="__other__">Lainnya (tulis sendiri)…</option>
             </select>
+            <input id="prInflasiKompOther" placeholder="Nama komponen lain…" style="display:none;width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:6px;font-size:11px;font-family:inherit">
           </div>
           <button class="btn ai" onclick="aiSearchPR('inflasi')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Cari &amp; Analisis</button>
         </div>
@@ -752,7 +778,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
           </div>
         </div>
         <div class="pr-slide-editbar">
-          <label>Ringkasan keseluruhan tahun (opsional)</label>
+          <label>Ringkasan (opsional)</label>
           <textarea id="prInflasiSummary" placeholder="Ringkasan risiko inflasi..." onchange="savePRSummary('inflasi')"></textarea>
         </div>
         <div id="prInflasiDocs"></div>
@@ -799,7 +825,22 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
     <p style="font-size:11px;color:var(--tm);margin-bottom:10px">Unggah file .xlsx (mis. Sigma Trial 3 V2.xlsx) berisi 7 sheet: PDB Nasional, PDRB BALI, plus 5 sektor (Pertanian, Akmamin, Perdagangan, Transgud, Konstruksi). Target PDRB di kolom D; variabel independen di kanan D terbaca otomatis (kolom baru ikut terdeteksi).</p>
     <input type="file" accept=".xlsx,.xlsm" id="fileInput" style="margin:10px 0">
     <div id="uploadPreview" style="font-size:10px;color:var(--tm);margin-top:6px"></div>
-    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="handleUploadApi()">Proses Upload</button><button class="btn" onclick="closeModal('uploadModal')">Tutup</button></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="handleUploadApi()">Proses Upload</button><button class="btn suc" onclick="saveCurrentToHistory()">Simpan ke History</button><button class="btn" onclick="closeModal('uploadModal')">Tutup</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="historyModal" onclick="if(event.target===this)closeModal('historyModal')">
+  <div class="modal" style="max-width:640px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0">History Dataset Excel</h3>
+      <button class="btn xs" onclick="closeModal('historyModal')">×</button>
+    </div>
+    <p style="font-size:11px;color:var(--tm);margin-bottom:10px">Simpan snapshot Excel aktif agar tetap bisa dibuka lagi setelah upload baru. Klik <strong>Muat</strong> untuk mengembalikan data historis ke dashboard.</p>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      <input id="histLabel" placeholder="Label snapshot (opsional)" style="flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;font-size:11px;font-family:inherit">
+      <button class="btn suc" onclick="saveCurrentToHistory()">Simpan Snapshot Aktif</button>
+      <button class="btn sm" onclick="refreshHistoryList()">Refresh</button>
+    </div>
+    <div id="historyList" style="max-height:360px;overflow:auto;font-size:11px"></div>
   </div>
 </div>
 <div class="modal-bg" id="addIndModal" onclick="if(event.target===this)closeModal('addIndModal')">
@@ -984,11 +1025,11 @@ function defaultPRData(){
 function defaultPRMeta(){
   return {
     pdrb: {
-      title: 'Profil Risiko Tracking PDRB Keseluruhan Tahun',
+      title: 'Profil Risiko Tracking PDRB',
       summary: '',
     },
     inflasi: {
-      title: 'Risiko Inflasi Keseluruhan Tahun',
+      title: 'Risiko Inflasi',
       summary: '',
     },
   };
@@ -1017,7 +1058,31 @@ try{
       PR_META.inflasi = Object.assign(PR_META.inflasi, parsed.inflasi);
     }
   }
+  // migrasi judul lama "Keseluruhan Tahun"
+  if(PR_META.pdrb && /keseluruhan tahun/i.test(PR_META.pdrb.title||'')){
+    PR_META.pdrb.title = 'Profil Risiko Tracking PDRB';
+  }
+  if(PR_META.inflasi && /keseluruhan tahun/i.test(PR_META.inflasi.title||'')){
+    PR_META.inflasi.title = 'Risiko Inflasi';
+  }
 }catch(e){}
+
+function onPRKompSelectChange(section){
+  const sel = document.getElementById(section==='pdrb'?'prPdrbKomp':'prInflasiKomp');
+  const other = document.getElementById(section==='pdrb'?'prPdrbKompOther':'prInflasiKompOther');
+  if(!sel || !other) return;
+  const show = sel.value === '__other__';
+  other.style.display = show ? 'block' : 'none';
+  if(show) other.focus();
+}
+
+function resolvePRKompValue(section){
+  const sel = document.getElementById(section==='pdrb'?'prPdrbKomp':'prInflasiKomp');
+  const other = document.getElementById(section==='pdrb'?'prPdrbKompOther':'prInflasiKompOther');
+  if(!sel) return '';
+  if(sel.value === '__other__') return (other && other.value || '').trim();
+  return sel.value;
+}
 
 function persistPRData(){
   try{
@@ -1045,6 +1110,12 @@ async function loadRiskProfileFromServer(){
       if(res.meta){
         PR_META.pdrb = Object.assign(PR_META.pdrb||{}, res.meta.pdrb||{});
         PR_META.inflasi = Object.assign(PR_META.inflasi||{}, res.meta.inflasi||{});
+      }
+      if(PR_META.pdrb && /keseluruhan tahun/i.test(PR_META.pdrb.title||'')){
+        PR_META.pdrb.title = 'Profil Risiko Tracking PDRB';
+      }
+      if(PR_META.inflasi && /keseluruhan tahun/i.test(PR_META.inflasi.title||'')){
+        PR_META.inflasi.title = 'Risiko Inflasi';
       }
       try{
         localStorage.setItem('SIGMA_PR_DATA', JSON.stringify(PR_DATA));
@@ -1102,11 +1173,78 @@ function openModal(id){document.getElementById(id).classList.add('on')}
 function closeModal(id){document.getElementById(id).classList.remove('on')}
 function fmt(v,d=2){if(v==null||isNaN(v))return'-';return Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function pct(a,b){return b?((a-b)/Math.abs(b)*100):0}
-function dlChart(canvasId){const c=document.getElementById(canvasId);if(!c)return;const a=document.createElement('a');a.download=canvasId+'.png';a.href=c.toDataURL('image/png');a.click()}
-function downloadAllCharts(){Object.keys(charts).forEach(k=>{if(charts[k]&&charts[k].canvas)dlChart(charts[k].canvas.id)})}
-function dlTableXlsx(tblId,name){const t=document.getElementById(tblId);if(!t)return;const wb=XLSX.utils.table_to_book(t,{sheet:'Data'});XLSX.writeFile(wb,name+'.xlsx')}
-function downloadAllData(){const wb=XLSX.utils.book_new();const ws1=[];ws1.push(['Sektor','2020','2021','2022','2023','2024','Share']);SECTORS.forEach(s=>{ws1.push([s.full,...s.adhk,s.share])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws1),'PDRB_Sektor');const ws2=[];ws2.push(['Variabel','2020','2021','2022','2023','2024']);MACRO.forEach(m=>{ws2.push([m.name,...m.values])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws2),'Variabel_Makro');XLSX.writeFile(wb,'SIGMA_Data_Export.xlsx')}
-function mkChart(id,cfg){if(charts[id]){charts[id].destroy()}const ctx=document.getElementById(id);if(!ctx)return null;charts[id]=new Chart(ctx,cfg);return charts[id]}
+function dlChart(canvasId, filename){
+  const c = document.getElementById(canvasId);
+  if(!c){ alert('Grafik belum tersedia.'); return; }
+  const a = document.createElement('a');
+  a.download = (filename || canvasId) + '.png';
+  a.href = c.toDataURL('image/png');
+  a.click();
+}
+function dlTableXlsx(tblId, name){
+  const t = document.getElementById(tblId);
+  if(!t){ alert('Tabel belum tersedia.'); return; }
+  const wb = XLSX.utils.table_to_book(t, {sheet:'Data'});
+  XLSX.writeFile(wb, (name||tblId)+'.xlsx');
+}
+function dlElementPng(elId, name){
+  const el = document.getElementById(elId);
+  if(!el || typeof html2canvas !== 'function'){ alert('Elemen belum tersedia.'); return; }
+  html2canvas(el, {backgroundColor:'#ffffff', scale:2}).then(canvas=>{
+    const a = document.createElement('a');
+    a.download = (name||elId)+'.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }).catch(()=>alert('Gagal export PNG.'));
+}
+function exportBarHtml(opts){
+  const bits = [];
+  if(opts.canvasId){
+    bits.push(`<button type="button" class="btn xs" title="Download PNG" onclick="event.stopPropagation();dlChart('${opts.canvasId}','${opts.file||opts.canvasId}')">PNG</button>`);
+  }
+  if(opts.tableId){
+    bits.push(`<button type="button" class="btn xs" title="Download Excel" onclick="event.stopPropagation();dlTableXlsx('${opts.tableId}','${opts.file||opts.tableId}')">XLSX</button>`);
+  }
+  if(opts.elId){
+    bits.push(`<button type="button" class="btn xs" title="Download PNG area" onclick="event.stopPropagation();dlElementPng('${opts.elId}','${opts.file||opts.elId}')">PNG</button>`);
+  }
+  if(!bits.length) return '';
+  return `<div class="export-bar">${bits.join('')}</div>`;
+}
+function decorateChartBoxes(){
+  document.querySelectorAll('.cbox').forEach(box=>{
+    if(box.querySelector('.export-bar')) return;
+    const canvas = box.querySelector('canvas[id]');
+    const table = box.querySelector('table[id]');
+    if(!canvas && !table) return;
+    const opts = { file: (canvas && canvas.id) || (table && table.id) || 'export' };
+    if(canvas) opts.canvasId = canvas.id;
+    if(table) opts.tableId = table.id;
+    if(!box.style.position) box.style.position = 'relative';
+    box.insertAdjacentHTML('afterbegin', exportBarHtml(opts));
+  });
+  // Forecast stats / coef tables
+  [['tblCoef','SIGMA_Koefisien'],['tblMQI','SIGMA_MQI']].forEach(([id,name])=>{
+    const t = document.getElementById(id);
+    if(!t) return;
+    const host = t.closest('.cbox') || t.parentElement;
+    if(!host || host.querySelector('.export-bar[data-tbl="'+id+'"]')) return;
+    if(!host.style.position) host.style.position = 'relative';
+    const bar = document.createElement('div');
+    bar.className = 'export-bar';
+    bar.dataset.tbl = id;
+    bar.innerHTML = `<button type="button" class="btn xs" onclick="dlTableXlsx('${id}','${name}')">XLSX</button>`;
+    host.insertAdjacentElement('afterbegin', bar);
+  });
+  const fcTbl = document.getElementById('fcForecastTable');
+  if(fcTbl && !fcTbl.querySelector('.export-bar')){
+    if(!fcTbl.style.position) fcTbl.style.position = 'relative';
+    const innerTbl = fcTbl.querySelector('table');
+    if(innerTbl && !innerTbl.id) innerTbl.id = 'tblFcForecast';
+    fcTbl.insertAdjacentHTML('afterbegin', exportBarHtml({ tableId:'tblFcForecast', elId:'fcForecastTable', file:'SIGMA_Forecast' }));
+  }
+}
+function mkChart(id,cfg){if(charts[id]){charts[id].destroy()}const ctx=document.getElementById(id);if(!ctx)return null;charts[id]=new Chart(ctx,cfg);setTimeout(decorateChartBoxes,0);return charts[id]}
 /** Logo resmi SIGMA KPw Bali (file: Logo SIGMA KPw Bali.png → frontend/assets) */
 const SIGMA_LOGO_URL = '/static/assets/logo-sigma-kpw-bali.png';
 function sigmaLogoHtml(cls){
@@ -1513,7 +1651,6 @@ function displayForecastResult(r){
   if(rs.durbin_watson!=null) pairs.push(['DW', fmt(rs.durbin_watson,3)]);
   if(rs.f_pvalue!=null) pairs.push(['F p-val', fmt(rs.f_pvalue,4)]);
   if(rs.max_vif!=null) pairs.push(['max VIF', fmt(rs.max_vif,2)]);
-  if(rs.aic!=null) pairs.push(['AIC', fmt(rs.aic,1)]);
   if(rs.rmse_norm!=null) pairs.push(['RMSE-norm', fmt(rs.rmse_norm,4)]);
   pairs.forEach(([l,v])=>{ sw.innerHTML += `<div class="stat"><span>${l}:</span> <strong>${v}</strong></div>`; });
 
@@ -1665,6 +1802,7 @@ function displayForecastResult(r){
       scales: chartScaleOpts()
     }
   });
+  setTimeout(decorateChartBoxes, 0);
 }
 
 function goForecastEngine(){
@@ -1923,7 +2061,7 @@ function generateKPIs(){
   const deltaMom = (total.trkNow != null && total.realPrev != null) ? (total.trkNow - total.realPrev) : null;
   const thAbs = total.realPrev != null ? Math.max(Math.abs(total.realPrev) * 0.005, 1) : TRACK_PERIOD.threshold;
   const momentum = deltaMom == null ? '—'
-    : (deltaMom > thAbs ? 'Meningkat' : deltaMom < -thAbs ? 'Melambat' : 'Stabil');
+    : (deltaMom > thAbs ? 'Meningkat' : deltaMom < -thAbs ? 'Menurun' : 'Stabil');
   const lastNas = TRACK_PERIOD.nasQ1_26;
   const unit = total.unit || 'Rp M';
   KPI_DATA = [
@@ -1944,7 +2082,7 @@ function calcTrackingFields(t){
   // Ambang arah: 0.5% dari realisasi, minimal 1 unit
   const thAbs = t.realPrev != null ? Math.max(Math.abs(t.realPrev) * 0.005, 1) : TRACK_PERIOD.threshold;
   const arah = deltaArah == null ? '—'
-    : (deltaArah > thAbs ? 'Meningkat' : deltaArah < -thAbs ? 'Melambat' : 'Stabil');
+    : (deltaArah > thAbs ? 'Meningkat' : deltaArah < -thAbs ? 'Menurun' : 'Stabil');
   return {perubahan, deltaArah, arah};
 }
 function fmtCell(v, d=2){
@@ -1955,7 +2093,7 @@ function renderTrackingTable(){
   if(!tb) return;
   tb.innerHTML = '';
   if(!TRACK_PERIOD.excelLoaded){
-    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--tm);padding:16px">
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--tm);padding:16px">
       Belum ada data. Upload Excel (PDRB Bali + sektor) agar kolom terisi otomatis.<br>
       <span style="font-size:9px"><strong>Realisasi TW Sebelumnya</strong> = nilai PDRB ADHK periode terakhir (kolom D) · <strong>Tracking Terkini</strong> = forecast PDRB (+1 TW, MQI terbaik)</span>
     </td></tr>`;
@@ -1963,10 +2101,9 @@ function renderTrackingTable(){
   }
   TRACKING_DATA.forEach((t,i)=>{
     const f = calcTrackingFields(t);
-    const arahCls = f.arah==='Meningkat'?'up':f.arah==='Stabil'?'stable':f.arah==='Melambat'?'down':'';
-    const arahIcon = f.arah==='Meningkat'?'↑':f.arah==='Stabil'?'→':f.arah==='Melambat'?'↓':'';
+    const arahCls = f.arah==='Meningkat'?'up':f.arah==='Stabil'?'stable':f.arah==='Menurun'?'down':'';
+    const arahIcon = f.arah==='Meningkat'?'↑':f.arah==='Stabil'?'→':f.arah==='Menurun'?'↓':'';
     const rowCls = t.isTotal ? 'row-total' : '';
-    const delBtn = t.isTotal ? '' : `<button class="btn xs dng" title="Hapus" onclick="event.stopPropagation();deleteTrackingRow(${i})">×</button>`;
     const unit = t.unit || 'Rp M';
     const perubahanHtml = f.perubahan == null
       ? '—'
@@ -1979,14 +2116,44 @@ function renderTrackingTable(){
       <td>${f.arah==='—'?'—':`<span class="arah-tag ${arahCls}">${arahIcon} ${f.arah}</span>`}</td>
       <td><input class="inp-lg" value="${t.indicators||''}" placeholder="Variabel MQI terbaik..." onchange="TRACKING_DATA[${i}].indicators=this.value" style="min-width:160px"></td>
       <td><input class="inp-lg" value="${t.asesmen||''}" placeholder="Diisi analis..." onchange="TRACKING_DATA[${i}].asesmen=this.value" style="min-width:120px"></td>
-      <td>${delBtn}</td>
     </tr>`;
   });
+  updateNowcastTicker();
 }
 function refreshTracking(){
   renderTrackingTable();
   generateKPIs();
   renderSelisihChart();
+  updateNowcastTicker();
+}
+
+function updateNowcastTicker(){
+  const el = document.getElementById('nowcastTickerText');
+  if(!el) return;
+  if(!TRACK_PERIOD.excelLoaded || !(TRACKING_DATA||[]).length){
+    el.textContent = 'Upload Excel untuk menampilkan running text nowcast…';
+    return;
+  }
+  const period = TRACK_PERIOD.twBerjalan || 'TW berjalan';
+  const parts = [];
+  const total = TRACKING_DATA.find(t=>t.isTotal);
+  if(total){
+    const f = calcTrackingFields(total);
+    const y = TRACK_PERIOD.growthQ1_26;
+    parts.push(`PDRB Bali ${period}: growth ${y!=null?fmt(y,2)+'% yoy':'—'} · tracking ${total.trkNow!=null?fmt(total.trkNow,1):'—'} · arah ${f.arah}`);
+  }
+  TRACKING_DATA.filter(t=>!t.isTotal).forEach(t=>{
+    const f = calcTrackingFields(t);
+    const y = t.lastYoy != null ? fmt(t.lastYoy,2)+'% yoy' : '—';
+    const delta = f.perubahan == null ? '' : ` (Δ ${f.perubahan>=0?'+':''}${fmt(f.perubahan,1)})`;
+    const cls = f.arah==='Meningkat'?'up':f.arah==='Menurun'?'dn':'st';
+    parts.push(`<span class="ticker-item">${escapeHtml(t.name)}: ${y} → tracking ${t.trkNow!=null?fmt(t.trkNow,1):'—'} · <span class="${cls}">${escapeHtml(f.arah)}</span>${delta}</span>`);
+  });
+  const html = parts.length
+    ? parts.map((p,i)=> p.startsWith('<') ? p : `<span class="ticker-item">${escapeHtml(p)}</span>`).join(' · ')
+    : 'Data tracking belum lengkap.';
+  // duplikasi untuk loop mulus
+  el.innerHTML = html + ' · ' + html;
 }
 function resetTrackingToModel(){
   if(!confirm('Reset tracking terkini ke realisasi TW sebelumnya?')) return;
@@ -3166,7 +3333,7 @@ function renderPRDocs(section){
   }
 
   const rows = prOrderedRows(section);
-  const title = meta.title || (section==='pdrb' ? 'Profil Risiko Tracking PDRB Keseluruhan Tahun' : 'Risiko Inflasi Keseluruhan Tahun');
+  const title = meta.title || (section==='pdrb' ? 'Profil Risiko Tracking PDRB' : 'Risiko Inflasi');
   const faktorHeader = section==='pdrb' ? 'Faktor' : 'Faktor Risiko';
   const kesimpulanHeader = section==='pdrb' ? 'Kesimpulan Faktor yang Dominan' : 'Kesimpulan Risiko Dominan';
   const upLabel = section==='pdrb' ? 'Upside factor:' : 'Upside risk:';
@@ -3521,9 +3688,14 @@ function dlProfilRisikoXlsx(section){
 async function aiSearchPR(section){
   const queryEl=document.getElementById(section==='pdrb'?'prPdrbQuery':'prInflasiQuery');
   const kompEl=document.getElementById(section==='pdrb'?'prPdrbKomp':'prInflasiKomp');
+  const otherEl=document.getElementById(section==='pdrb'?'prPdrbKompOther':'prInflasiKompOther');
   const resultEl=document.getElementById(section==='pdrb'?'prPdrbAiResult':'prInflasiAiResult');
   const query=(queryEl.value||'').trim();
-  const komp=kompEl.value;
+  let komp=kompEl.value;
+  if(komp==='__other__'){
+    komp=(otherEl && otherEl.value || '').trim();
+    if(!komp){ alert('Tulis nama kategori komponen lainnya.'); if(otherEl) otherEl.focus(); return; }
+  }
   if(!query){ alert('Masukkan kata kunci pencarian terlebih dahulu.'); return; }
 
   const prog = startAIProgress(resultEl, {
@@ -3891,7 +4063,6 @@ function renderTechDetail(td){
     ['DW', td.durbin_watson!=null ? fmt(td.durbin_watson,3) : null],
     ['F p-val', td.f_pvalue!=null ? fmt(td.f_pvalue,4) : null],
     ['max VIF', td.max_vif!=null ? fmt(td.max_vif,2) : null],
-    ['AIC', td.aic!=null ? fmt(td.aic,1) : null],
   ].filter(([,v])=>v!=null && v!=='');
 
   let html = '<div class="stat-row">';
@@ -4165,17 +4336,128 @@ function checkLoginOnBoot(){
 }
 
 // =========================================================================
-// TRACKING ASESMEN AI (format REKDA / KEKD — angka dari Overview Excel)
+// HISTORY DATASET
+// =========================================================================
+async function openHistoryModal(){
+  openModal('historyModal');
+  await refreshHistoryList();
+}
+
+async function refreshHistoryList(){
+  const host = document.getElementById('historyList');
+  if(!host) return;
+  host.innerHTML = '<span class="spinner"></span> Memuat history…';
+  try{
+    const res = await apiFetch('/api/history');
+    const items = res.items || [];
+    if(!items.length){
+      host.innerHTML = '<div style="padding:16px;text-align:center;color:var(--tm)">Belum ada snapshot. Upload Excel lalu klik <strong>Simpan Snapshot Aktif</strong>.</div>';
+      return;
+    }
+    host.innerHTML = `<table class="tbl"><thead><tr><th>Label</th><th>File</th><th>Disimpan</th><th></th></tr></thead><tbody>`
+      + items.map(it=>{
+        const when = it.saved_at ? new Date(it.saved_at).toLocaleString('id-ID') : '—';
+        const note = it.note ? `<div style="font-size:9px;color:var(--tm)">${escapeHtml(it.note)}</div>` : '';
+        return `<tr>
+          <td><strong>${escapeHtml(it.label||it.id)}</strong>${note}</td>
+          <td>${escapeHtml(it.filename||'')}</td>
+          <td style="white-space:nowrap">${escapeHtml(when)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn xs pri" onclick="restoreHistory('${it.id}')">Muat</button>
+            <button class="btn xs dng" onclick="deleteHistoryItem('${it.id}')">Hapus</button>
+          </td>
+        </tr>`;
+      }).join('')
+      + '</tbody></table>';
+  }catch(e){
+    host.innerHTML = `<div style="color:var(--red);padding:10px">Gagal memuat history: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+async function saveCurrentToHistory(){
+  if(!sigmaState.datasetId){
+    alert('Belum ada Excel aktif. Upload dulu.');
+    return;
+  }
+  const labelEl = document.getElementById('histLabel');
+  const label = labelEl ? labelEl.value.trim() : '';
+  try{
+    const res = await apiFetch('/api/history', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ label: label || null, note: null }),
+    });
+    if(labelEl) labelEl.value = '';
+    alert((res && res.message) || 'Snapshot disimpan ke history.');
+    if(document.getElementById('historyModal')?.classList.contains('on')) await refreshHistoryList();
+  }catch(e){
+    alert('Gagal simpan history: '+e.message);
+  }
+}
+
+async function restoreHistory(id){
+  if(!confirm('Muat snapshot ini sebagai dataset aktif? Data Excel aktif saat ini akan diganti (snapshot history tetap aman).')) return;
+  try{
+    const res = await apiFetch('/api/history/'+encodeURIComponent(id)+'/restore', { method:'POST' });
+    sigmaState.datasetId = res.dataset_id;
+    sigmaState.uploadSummary = res.summary;
+    sigmaState.sectorVars = {};
+    sigmaState.lastResult = null;
+    renderFcSummary();
+    await refreshOverviewFromExcel();
+    closeModal('historyModal');
+    alert((res && res.message) || 'History berhasil dimuat.');
+  }catch(e){
+    alert('Gagal memuat history: '+e.message);
+  }
+}
+
+async function deleteHistoryItem(id){
+  if(!confirm('Hapus snapshot history ini?')) return;
+  try{
+    await apiFetch('/api/history/'+encodeURIComponent(id), { method:'DELETE' });
+    await refreshHistoryList();
+  }catch(e){
+    alert('Gagal hapus: '+e.message);
+  }
+}
+
+// =========================================================================
+// TRACKING ASESMEN AI (angka dari Overview Excel)
 // =========================================================================
 let TRACK_ASESMEN = { meta: {}, slides: {} };
 let ASM_ACTIVE_ID = 'A'; // default: Pertanian (5 sektor fokus, tanpa slide agregat PDRB)
+let _asmSaveTimer = null;
 try{
   const rawA = localStorage.getItem('SIGMA_TRACK_ASESMEN_V2');
   if(rawA){
     const p = JSON.parse(rawA);
-    if(p && p.slides) TRACK_ASESMEN = p;
+    if(p && p.slides){
+      // migrasi: tandai slide lama sebagai sudah disimpan agar tidak ke-overwrite default
+      Object.keys(p.slides).forEach(k=>{
+        const s = p.slides[k];
+        if(s && s._saved == null && (s.headline || s.ringkasan || s.adjustment || (s.t1||s.t2))){
+          s._saved = true;
+        }
+      });
+      TRACK_ASESMEN = p;
+    }
   }
 }catch(e){ TRACK_ASESMEN = { meta: {}, slides: {} }; }
+
+async function loadTrackingAsesmenFromServer(){
+  try{
+    const res = await apiFetch('/api/persist/tracking-asesmen');
+    if(res && !res.empty && res.slides && Object.keys(res.slides).length){
+      Object.keys(res.slides).forEach(k=>{
+        const s = res.slides[k];
+        if(s && s._saved == null) s._saved = true;
+      });
+      TRACK_ASESMEN = { meta: res.meta || {}, slides: res.slides || {} };
+      try{ localStorage.setItem('SIGMA_TRACK_ASESMEN_V2', JSON.stringify(TRACK_ASESMEN)); }catch(e){}
+    }
+  }catch(e){ /* offline */ }
+}
 
 function asmPeriodLabel(){
   const tw = TRACK_PERIOD.twBerjalan || '';
@@ -4238,6 +4520,7 @@ function buildLocalTrackingAsesmen(def){
     : (TRACKING_DATA||[]).find(t=>t.id===def.id);
   const nums = asmNumFromExcel(row, !!def.isAggregate);
   const prev = (TRACK_ASESMEN.slides && TRACK_ASESMEN.slides[def.id]) || {};
+  const saved = !!(prev && prev._saved);
   const f = row ? calcTrackingFields(row) : { arah:'—', perubahan:null };
   const penahan = [];
   const pendorong = [];
@@ -4251,7 +4534,7 @@ function buildLocalTrackingAsesmen(def){
       const line = 'LU '+t.name+': arah '+tf.arah+(y!=null?' ('+yTxt+')':'')
         +(t.indicators ? ' — indikator: '+t.indicators : '');
       sektorBullets.push(line);
-      if(tf.arah==='Melambat') penahan.push(line);
+      if(tf.arah==='Menurun') penahan.push(line);
       else if(tf.arah==='Meningkat') pendorong.push(line);
     });
   } else if(row){
@@ -4266,27 +4549,27 @@ function buildLocalTrackingAsesmen(def){
 
   const nama = def.isAggregate ? 'PDRB Bali (sisi lapangan usaha)' : (def.full || def.label);
   const yoyTxt = nums.twBerjalan ? nums.twBerjalan+'%' : '—';
-  const ringkasan = prev.ringkasan || (
+  const defaultRingkasan =
     'Kinerja '+nama+' pada '+asmPeriodLabel()+' tercatat sekitar '+yoyTxt+' (YoY dari Excel Overview). '
-    +'Arah: '+(f.arah||'—')+'. Interpretasi ini dapat disesuaikan analis.'
-  );
-  const headline = prev.headline || (
+    +'Arah: '+(f.arah||'—')+'. Interpretasi ini dapat disesuaikan analis.';
+  const defaultHeadline =
     'Kinerja '+nama+' pada '+asmPeriodLabel()+' diprakirakan '
-    +(f.arah==='Melambat'?'melambat':f.arah==='Meningkat'?'meningkat':'stabil')
-    +' seiring perkembangan indikator sektoral terbaru dari data Excel.'
-  );
-  const revisi = prev.revisi || (
-    f.perubahan != null && f.perubahan < 0
-      ? 'Revisi bawah relatif terhadap realisasi ADHK sebelumnya.'
-      : (f.perubahan != null && f.perubahan > 0 ? 'Revisi atas relatif terhadap realisasi ADHK sebelumnya.' : 'Belum ada revisi material.')
-  );
+    +(f.arah==='Menurun'?'menurun':f.arah==='Meningkat'?'meningkat':'stabil')
+    +' seiring perkembangan indikator sektoral terbaru dari data Excel.';
+  const defaultRevisi = f.perubahan != null && f.perubahan < 0
+    ? 'Revisi bawah relatif terhadap realisasi ADHK sebelumnya.'
+    : (f.perubahan != null && f.perubahan > 0 ? 'Revisi atas relatif terhadap realisasi ADHK sebelumnya.' : 'Belum ada revisi material.');
+
+  // Jika sudah pernah disimpan user, jangan overwrite teks dengan default
+  const ringkasan = saved && prev.ringkasan != null ? prev.ringkasan : (prev.ringkasan || defaultRingkasan);
+  const headline = saved && prev.headline != null ? prev.headline : (prev.headline || defaultHeadline);
+  const revisi = saved && prev.revisi != null ? prev.revisi : (prev.revisi || defaultRevisi);
 
   return {
     id: def.id,
     titleSuffix: def.titleSuffix,
     label: def.label,
     isAggregate: !!def.isAggregate,
-    // angka: pakai edit tersimpan jika ada, else Excel
     twBerjalan: prev.twBerjalan != null && prev.twBerjalan !== '' ? prev.twBerjalan : nums.twBerjalan,
     t0: prev.t0 != null && prev.t0 !== '' ? prev.t0 : nums.t0,
     t1: prev.t1 != null ? prev.t1 : nums.t1,
@@ -4294,11 +4577,14 @@ function buildLocalTrackingAsesmen(def){
     headline,
     ringkasan,
     revisi,
-    penahan: (prev.penahan && prev.penahan.length) ? prev.penahan : (penahan.length?penahan:['—']),
-    pendorong: (prev.pendorong && prev.pendorong.length) ? prev.pendorong : (pendorong.length?pendorong:['—']),
-    sektorBullets: (prev.sektorBullets && prev.sektorBullets.length) ? prev.sektorBullets : sektorBullets,
-    adjustment: prev.adjustment || '',
-    // meta excel untuk referensi
+    penahan: (saved && Array.isArray(prev.penahan)) ? prev.penahan
+      : ((prev.penahan && prev.penahan.length) ? prev.penahan : (penahan.length?penahan:['—'])),
+    pendorong: (saved && Array.isArray(prev.pendorong)) ? prev.pendorong
+      : ((prev.pendorong && prev.pendorong.length) ? prev.pendorong : (pendorong.length?pendorong:['—'])),
+    sektorBullets: (saved && Array.isArray(prev.sektorBullets)) ? prev.sektorBullets
+      : ((prev.sektorBullets && prev.sektorBullets.length) ? prev.sektorBullets : sektorBullets),
+    adjustment: prev.adjustment != null ? prev.adjustment : '',
+    _saved: saved,
     excelReal: row && row.realPrev != null ? row.realPrev : null,
     excelTrk: row && row.trkNow != null ? row.trkNow : null,
     excelYoy: row ? asmYoyFromRow(row) : (def.isAggregate ? TRACK_PERIOD.growthQ1_26 : null),
@@ -4358,26 +4644,53 @@ function textareaToList(s){
 }
 
 function persistTrackingAsesmenSilent(){
-  const slide = TRACK_ASESMEN.slides && TRACK_ASESMEN.slides[ASM_ACTIVE_ID];
-  if(!slide) return;
+  if(!TRACK_ASESMEN.slides) TRACK_ASESMEN.slides = {};
+  if(!TRACK_ASESMEN.slides[ASM_ACTIVE_ID]){
+    TRACK_ASESMEN.slides[ASM_ACTIVE_ID] = { id: ASM_ACTIVE_ID, penahan:[], pendorong:[], sektorBullets:[] };
+  }
+  const slide = TRACK_ASESMEN.slides[ASM_ACTIVE_ID];
   const g = (id)=> document.getElementById(id);
-  if(g('asmHeadline')) slide.headline = g('asmHeadline').value;
-  if(g('asmRingkasan')) slide.ringkasan = g('asmRingkasan').value;
-  if(g('asmRevisi')) slide.revisi = g('asmRevisi').value;
-  if(g('asmPenahan')) slide.penahan = textareaToList(g('asmPenahan').value);
-  if(g('asmPendorong')) slide.pendorong = textareaToList(g('asmPendorong').value);
-  if(g('asmSektorBullets')) slide.sektorBullets = textareaToList(g('asmSektorBullets').value);
-  if(g('asmAdj')) slide.adjustment = g('asmAdj').value;
-  if(g('asmBase')) slide.twBerjalan = g('asmBase').value;
-  if(g('asmT0')) slide.t0 = g('asmT0').value;
-  if(g('asmT1')) slide.t1 = g('asmT1').value;
-  if(g('asmT2')) slide.t2 = g('asmT2').value;
+  // Hanya baca form jika elemen ada (slide sedang tampil)
+  if(g('asmHeadline')){
+    slide.headline = g('asmHeadline').value;
+    if(g('asmRingkasan')) slide.ringkasan = g('asmRingkasan').value;
+    if(g('asmRevisi')) slide.revisi = g('asmRevisi').value;
+    if(g('asmPenahan')) slide.penahan = textareaToList(g('asmPenahan').value);
+    if(g('asmPendorong')) slide.pendorong = textareaToList(g('asmPendorong').value);
+    if(g('asmSektorBullets')) slide.sektorBullets = textareaToList(g('asmSektorBullets').value);
+    if(g('asmAdj')) slide.adjustment = g('asmAdj').value;
+    if(g('asmBase')) slide.twBerjalan = g('asmBase').value;
+    if(g('asmT0')) slide.t0 = g('asmT0').value;
+    if(g('asmT1')) slide.t1 = g('asmT1').value;
+    if(g('asmT2')) slide.t2 = g('asmT2').value;
+    slide._saved = true;
+  }
   try{ localStorage.setItem('SIGMA_TRACK_ASESMEN_V2', JSON.stringify(TRACK_ASESMEN)); }catch(e){}
+  // Debounce simpan ke server
+  if(_asmSaveTimer) clearTimeout(_asmSaveTimer);
+  _asmSaveTimer = setTimeout(()=>{
+    apiFetch('/api/persist/tracking-asesmen', {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ meta: TRACK_ASESMEN.meta || {}, slides: TRACK_ASESMEN.slides || {} }),
+    }).catch(()=>{});
+  }, 500);
 }
 
-function persistTrackingAsesmen(){
+async function persistTrackingAsesmen(){
   persistTrackingAsesmenSilent();
-  alert('Asesmen tracking disimpan.');
+  // pastikan flush ke server segera
+  if(_asmSaveTimer) clearTimeout(_asmSaveTimer);
+  try{
+    await apiFetch('/api/persist/tracking-asesmen', {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ meta: TRACK_ASESMEN.meta || {}, slides: TRACK_ASESMEN.slides || {} }),
+    });
+    alert('Asesmen tracking berhasil disimpan (browser + server).');
+  }catch(e){
+    alert('Tersimpan di browser, tetapi gagal ke server: '+e.message);
+  }
 }
 
 function selectAsmSlide(id){
@@ -4419,7 +4732,7 @@ function renderTrackingAsesmen(){
         <div class="asm-slide-title" contenteditable="true" id="asmTitle">${escapeHtml(title)}</div>
       </div>
     </div>
-    <textarea id="asmHeadline" class="asm-slide-summary" rows="2" placeholder="Ringkasan merah (headline) — bisa diedit">${escapeHtml(a.headline||'')}</textarea>
+    <textarea id="asmHeadline" class="asm-slide-summary" rows="2" placeholder="Ringkasan merah (headline) — bisa diedit" oninput="persistTrackingAsesmenSilent()">${escapeHtml(a.headline||'')}</textarea>
     <table class="asm-tbl">
       <thead>
         <tr>
@@ -4438,26 +4751,26 @@ function renderTrackingAsesmen(){
             <div>${escapeHtml(a.label||'')}</div>
             <div style="font-size:9px;color:var(--tm);margin-top:6px;font-weight:500">Excel YoY: ${a.excelYoy!=null?fmt(a.excelYoy,2)+'%':'—'}</div>
           </td>
-          <td class="asm-num"><input id="asmBase" value="${escapeHtml(a.twBerjalan||'')}" title="Bisa diedit"></td>
-          <td class="asm-num"><input id="asmT0" value="${escapeHtml(a.t0||'')}" title="Bisa diedit"></td>
-          <td class="asm-num"><input id="asmT1" value="${escapeHtml(a.t1||'')}" title="Bisa diedit"></td>
-          <td class="asm-num"><input id="asmT2" value="${escapeHtml(a.t2||'')}" title="Bisa diedit"></td>
+          <td class="asm-num"><input id="asmBase" value="${escapeHtml(a.twBerjalan||'')}" title="Bisa diedit" oninput="persistTrackingAsesmenSilent()"></td>
+          <td class="asm-num"><input id="asmT0" value="${escapeHtml(a.t0||'')}" title="Bisa diedit" oninput="persistTrackingAsesmenSilent()"></td>
+          <td class="asm-num"><input id="asmT1" value="${escapeHtml(a.t1||'')}" title="Bisa diedit" oninput="persistTrackingAsesmenSilent()"></td>
+          <td class="asm-num"><input id="asmT2" value="${escapeHtml(a.t2||'')}" title="Bisa diedit" oninput="persistTrackingAsesmenSilent()"></td>
           <td class="asm-body">
             <label style="font-size:9px;color:var(--tm);font-weight:700">Narasi asesmen</label>
-            <textarea id="asmRingkasan" rows="4">${escapeHtml(a.ringkasan||'')}</textarea>
+            <textarea id="asmRingkasan" rows="4" oninput="persistTrackingAsesmenSilent()">${escapeHtml(a.ringkasan||'')}</textarea>
             <div class="asm-h">Revisi:</div>
-            <textarea id="asmRevisi" rows="2">${escapeHtml(a.revisi||'')}</textarea>
+            <textarea id="asmRevisi" rows="2" oninput="persistTrackingAsesmenSilent()">${escapeHtml(a.revisi||'')}</textarea>
             ${a.isAggregate?`
               <div class="asm-h">Perkembangan per LU:</div>
-              <textarea id="asmSektorBullets" rows="5" placeholder="Satu baris per LU">${escapeHtml(listToTextarea(a.sektorBullets))}</textarea>
+              <textarea id="asmSektorBullets" rows="5" placeholder="Satu baris per LU" oninput="persistTrackingAsesmenSilent()">${escapeHtml(listToTextarea(a.sektorBullets))}</textarea>
             `:'<input type="hidden" id="asmSektorBullets" value="">'}
             <div class="asm-h">Faktor/Indikator Penahan:</div>
-            <textarea id="asmPenahan" rows="4" placeholder="Satu faktor per baris">${escapeHtml(listToTextarea(a.penahan))}</textarea>
+            <textarea id="asmPenahan" rows="4" placeholder="Satu faktor per baris" oninput="persistTrackingAsesmenSilent()">${escapeHtml(listToTextarea(a.penahan))}</textarea>
             <div class="asm-h">Faktor/Indikator Pendorong:</div>
-            <textarea id="asmPendorong" rows="4" placeholder="Satu faktor per baris">${escapeHtml(listToTextarea(a.pendorong))}</textarea>
+            <textarea id="asmPendorong" rows="4" placeholder="Satu faktor per baris" oninput="persistTrackingAsesmenSilent()">${escapeHtml(listToTextarea(a.pendorong))}</textarea>
             <div class="asm-adjust">
               <label>Adjustment analyse (edit manual)</label>
-              <textarea id="asmAdj" rows="3">${escapeHtml(a.adjustment||'')}</textarea>
+              <textarea id="asmAdj" rows="3" oninput="persistTrackingAsesmenSilent()">${escapeHtml(a.adjustment||'')}</textarea>
             </div>
           </td>
         </tr>
@@ -4536,7 +4849,13 @@ Fokus Bali, cantumkan angka jika relevan.`;
 
   await prog.finish();
   if(progHost) progHost.style.display='none';
+  Object.keys(TRACK_ASESMEN.slides||{}).forEach(k=>{ TRACK_ASESMEN.slides[k]._saved = true; });
   try{ localStorage.setItem('SIGMA_TRACK_ASESMEN_V2', JSON.stringify(TRACK_ASESMEN)); }catch(e){}
+  apiFetch('/api/persist/tracking-asesmen', {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ meta: TRACK_ASESMEN.meta || {}, slides: TRACK_ASESMEN.slides || {} }),
+  }).catch(()=>{});
   renderTrackingAsesmen();
 }
 
@@ -4641,6 +4960,7 @@ function init(){
   checkApiHealth().then(async ok=>{
     if(!ok) return;
     await loadRiskProfileFromServer();
+    await loadTrackingAsesmenFromServer();
     const sumP2 = document.getElementById('prPdrbSummary');
     const sumI2 = document.getElementById('prInflasiSummary');
     if(sumP2) sumP2.value = (PR_META.pdrb && PR_META.pdrb.summary) || '';
@@ -4648,10 +4968,13 @@ function init(){
     renderPRDocs('pdrb');
     renderPRDocs('inflasi');
     await restoreActiveDatasetFromServer();
+    updateNowcastTicker();
+    decorateChartBoxes();
   });
 
   const addSec=document.getElementById('addSec');
   if(addSec) SECTORS.forEach(s=>{addSec.innerHTML+=`<option value="${s.id}">${s.name}</option>`});
+  setTimeout(decorateChartBoxes, 400);
 }
 init();
 </script>

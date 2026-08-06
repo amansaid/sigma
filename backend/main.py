@@ -20,11 +20,17 @@ from pathlib import Path
 from data.excel_parser import SECTOR_SCHEMAS, get_sector_variables, parse_excel
 from data.persist import (
     data_dir,
+    delete_history,
+    list_history,
     load_active_excel_bytes,
     load_active_meta,
+    load_history_bytes,
     load_risk_profile,
+    load_tracking_asesmen,
     save_active_excel,
+    save_history_snapshot,
     save_risk_profile,
+    save_tracking_asesmen,
 )
 from models.arima_service import run_arima
 from models.mlr_service import run_mlr
@@ -221,6 +227,98 @@ def put_risk_profile(body: RiskProfilePayload):
     payload = {"data": body.data, "meta": body.meta}
     save_risk_profile(payload)
     return {"ok": True, "message": "Profil risiko disimpan di server."}
+
+
+class HistorySaveRequest(BaseModel):
+    label: str | None = None
+    note: str | None = None
+
+
+class TrackingAsesmenPayload(BaseModel):
+    meta: dict[str, Any] = Field(default_factory=dict)
+    slides: dict[str, Any] = Field(default_factory=dict)
+
+
+@app.get("/api/history")
+def get_history_list():
+    """Daftar snapshot Excel yang disimpan manual."""
+    return {"items": list_history()}
+
+
+@app.post("/api/history")
+def post_history_save(body: HistorySaveRequest = HistorySaveRequest()):
+    """Simpan Excel aktif ke history (tidak ter-overwrite oleh upload baru)."""
+    try:
+        entry = save_history_snapshot(
+            label=body.label,
+            note=body.note,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Gagal simpan history: {exc}") from exc
+    return {"ok": True, "item": entry, "message": "Snapshot Excel disimpan ke history."}
+
+
+@app.post("/api/history/{history_id}/restore")
+def post_history_restore(history_id: str):
+    """Muat ulang snapshot history menjadi dataset aktif."""
+    loaded = load_history_bytes(history_id)
+    if not loaded:
+        raise HTTPException(status_code=404, detail="History tidak ditemukan.")
+    entry, content = loaded
+    filename = entry.get("filename") or "history.xlsx"
+    try:
+        parsed = parse_excel(content, filename=filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Gagal memproses Excel history: {exc}") from exc
+
+    global ACTIVE_DATASET_ID
+    DATASETS.clear()
+    dataset_id = str(uuid.uuid4())
+    DATASETS[dataset_id] = parsed
+    ACTIVE_DATASET_ID = dataset_id
+    try:
+        save_active_excel(dataset_id, parsed["filename"], content, summary=parsed.get("summary"))
+    except Exception as exc:
+        print(f"[SIGMA] Gagal simpan Excel history ke aktif: {exc}")
+
+    return {
+        "dataset_id": dataset_id,
+        "filename": parsed["filename"],
+        "sheets_found": parsed["sheets_found"],
+        "summary": parsed["summary"],
+        "history_id": history_id,
+        "message": f"History '{entry.get('label')}' berhasil dimuat sebagai dataset aktif.",
+        "persisted": True,
+    }
+
+
+@app.delete("/api/history/{history_id}")
+def delete_history_item(history_id: str):
+    if not delete_history(history_id):
+        raise HTTPException(status_code=404, detail="History tidak ditemukan.")
+    return {"ok": True, "message": "History dihapus."}
+
+
+@app.get("/api/persist/tracking-asesmen")
+def get_tracking_asesmen():
+    stored = load_tracking_asesmen()
+    if not stored:
+        return {"meta": {}, "slides": {}, "empty": True}
+    return {
+        "meta": stored.get("meta") or {},
+        "slides": stored.get("slides") or {},
+        "empty": False,
+    }
+
+
+@app.put("/api/persist/tracking-asesmen")
+def put_tracking_asesmen(body: TrackingAsesmenPayload):
+    save_tracking_asesmen({"meta": body.meta, "slides": body.slides})
+    return {"ok": True, "message": "Asesmen tracking disimpan di server."}
 
 
 @app.get("/api/sectors")
