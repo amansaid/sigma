@@ -87,8 +87,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
 .sub-tab.on{background:transparent;color:var(--acc);border-bottom-color:var(--acc)}
 .sub-panel{display:none}.sub-panel.on{display:block}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
-.kpi{background:var(--s1);border:1px solid var(--bd);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s;box-shadow:none}
-.kpi:hover{border-color:var(--acc)}.kpi::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px}
+.kpi{background:var(--s1);border:1px solid var(--bd);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden;cursor:default;transition:border-color .15s;box-shadow:none}
+.kpi:hover{border-color:var(--bd)}.kpi::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px}
 .kpi.b::before{background:var(--acc)}.kpi.g::before{background:var(--grn)}.kpi.a::before{background:var(--amb)}.kpi.r::before{background:var(--ros)}.kpi.c::before{background:var(--cyn)}.kpi.p::before{background:var(--acc2)}
 .kpi-lb{font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:.6px;font-weight:700}.kpi-v{font-size:24px;font-weight:800;margin:4px 0;letter-spacing:-.8px;color:var(--acc2)}.kpi-s{font-size:10px;color:var(--tm)}
 .badge{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:2px}.badge.up{background:rgba(13,122,79,.12);color:var(--grn)}.badge.dn{background:rgba(192,12,12,.1);color:var(--red)}
@@ -2079,8 +2079,8 @@ function generateKPIs(){
   ];
   renderKPIs();
 }
-function renderKPIs(){const w=document.getElementById('kpiWrap');w.innerHTML='';KPI_DATA.forEach((k,i)=>{w.innerHTML+=`<div class="kpi ${k.cls}" onclick="editKPI(${i})"><div class="kpi-lb">${k.label}</div><div class="kpi-v">${k.value}</div><div class="kpi-s">${k.sub}</div></div>`})}
-function editKPI(i){const k=KPI_DATA[i];const nv=prompt('Edit value:',k.value);if(nv!==null){k.value=nv;const ns=prompt('Edit sub:',k.sub);if(ns!==null)k.sub=ns;renderKPIs()}}
+function renderKPIs(){const w=document.getElementById('kpiWrap');w.innerHTML='';KPI_DATA.forEach((k)=>{w.innerHTML+=`<div class="kpi ${k.cls}" style="cursor:default" title="Otomatis dari Excel / model (tidak dapat diedit)"><div class="kpi-lb">${k.label}</div><div class="kpi-v">${k.value}</div><div class="kpi-s">${k.sub}</div></div>`})}
+function editKPI(){ /* disabled: KPI overview otomatis dari Excel */ }
 
 function calcTrackingFields(t){
   // Perubahan = forecast − realisasi (nilai absolut ADHK)
