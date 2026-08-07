@@ -247,6 +247,7 @@ def run_arima(
         },
         "target": sector_data["target"],
         "backend": backend,
+        "auto": bool(auto or order is None),
         "order": {"p": order_used[0], "d": order_used[1], "q": order_used[2]},
         "seasonal": seasonal,
         "n_obs": len(df),

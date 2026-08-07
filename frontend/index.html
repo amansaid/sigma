@@ -542,21 +542,26 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
           </div>
           <div class="shock-row t3">
             <div class="form-group"><label>Order selection</label>
-              <select id="fcArimaAuto" style="font-size:11px">
+              <select id="fcArimaAuto" style="font-size:11px" onchange="onArimaOrderModeChange()">
                 <option value="true" selected>Auto (pmdarima)</option>
                 <option value="false">Manual (p,d,q)</option>
               </select>
             </div>
-            <div class="form-group"><label>p / d / q (jika manual)</label>
+            <div class="form-group"><label id="fcPdqLabel">p / d / q (jika manual)</label>
               <div style="display:flex;gap:4px">
-                <input type="number" id="fcP" value="1" min="0" max="5" style="width:33%">
-                <input type="number" id="fcD" value="1" min="0" max="2" style="width:33%">
-                <input type="number" id="fcQ" value="1" min="0" max="5" style="width:33%">
+                <input type="number" id="fcP" value="1" min="0" max="5" style="width:33%" title="p (AR)">
+                <input type="number" id="fcD" value="1" min="0" max="2" style="width:33%" title="d (differencing)">
+                <input type="number" id="fcQ" value="1" min="0" max="5" style="width:33%" title="q (MA)">
               </div>
             </div>
             <div class="form-group"><label title="MQI ARIMA memakai bobot tereduksi: MAPE 70%, RMSE-norm 20%, AIC relatif 10%">MQI ARIMA <span style="color:var(--cyn)">(?)</span></label>
               <div style="font-size:10px;color:var(--tm);padding-top:6px">Bobot tereduksi (tanpa p-value/VIF/F)</div>
             </div>
+          </div>
+          <div id="fcArimaOrderInfo" style="display:none;margin-top:8px;padding:8px 10px;border-radius:6px;border:1px solid rgba(0,127,163,.25);background:rgba(0,127,163,.06);font-size:11px;line-height:1.5">
+            <strong style="color:var(--acc2)">Order ARIMA terpilih:</strong>
+            <span id="fcArimaOrderText" style="font-weight:700;color:var(--acc);margin-left:6px">—</span>
+            <span id="fcArimaOrderHint" style="color:var(--tm);margin-left:8px"></span>
           </div>
         </div>
 
@@ -1400,6 +1405,69 @@ function onFcModelChange(){
   });
   const fm = document.getElementById('fcFutureMode');
   if(fm) fm.disabled = isArima;
+  if(isArima) onArimaOrderModeChange();
+  else {
+    const info = document.getElementById('fcArimaOrderInfo');
+    if(info) info.style.display = 'none';
+  }
+}
+
+function onArimaOrderModeChange(){
+  const autoEl = document.getElementById('fcArimaAuto');
+  if(!autoEl) return;
+  const auto = autoEl.value === 'true';
+  const lab = document.getElementById('fcPdqLabel');
+  if(lab) lab.textContent = auto ? 'p / d / q (hasil auto setelah Run)' : 'p / d / q (manual)';
+  ['fcP','fcD','fcQ'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.readOnly = auto;
+    el.style.opacity = auto ? '0.7' : '1';
+    el.title = auto
+      ? 'Akan diisi otomatis setelah Run Forecast (order terbaik dari pmdarima)'
+      : id.replace('fc','').toLowerCase();
+  });
+  const info = document.getElementById('fcArimaOrderInfo');
+  const hint = document.getElementById('fcArimaOrderHint');
+  if(auto && info){
+    // tampilkan placeholder sampai hasil forecast tersedia
+    if(!sigmaState.lastResult || sigmaState.lastResult.model_type !== 'arima' || !sigmaState.lastResult.order){
+      info.style.display = 'block';
+      const txt = document.getElementById('fcArimaOrderText');
+      if(txt) txt.textContent = 'belum dijalankan';
+      if(hint) hint.textContent = '— klik Run Forecast; pmdarima akan memilih (p,d,q) terbaik.';
+    }
+  } else if(info && !auto){
+    // manual: tetap bisa tampilkan order terakhir jika ada
+    if(!(sigmaState.lastResult && sigmaState.lastResult.model_type === 'arima' && sigmaState.lastResult.order)){
+      info.style.display = 'none';
+    }
+  }
+}
+
+function applyArimaOrderToUi(r){
+  const info = document.getElementById('fcArimaOrderInfo');
+  const txt = document.getElementById('fcArimaOrderText');
+  const hint = document.getElementById('fcArimaOrderHint');
+  if(!r || r.model_type !== 'arima' || !r.order){
+    if(info) info.style.display = 'none';
+    return;
+  }
+  const p = r.order.p, d = r.order.d, q = r.order.q;
+  const isAuto = (r.backend || '').includes('auto_arima') || r.auto === true;
+  const pEl = document.getElementById('fcP');
+  const dEl = document.getElementById('fcD');
+  const qEl = document.getElementById('fcQ');
+  if(pEl) pEl.value = p;
+  if(dEl) dEl.value = d;
+  if(qEl) qEl.value = q;
+  if(info) info.style.display = 'block';
+  if(txt) txt.textContent = `ARIMA(${p}, ${d}, ${q})  ·  p=${p}, d=${d}, q=${q}`;
+  if(hint){
+    hint.textContent = isAuto
+      ? `— dipilih otomatis oleh pmdarima (auto).`
+      : `— order manual yang Anda set.`;
+  }
 }
 
 function getSelectedIndepKeys(){
@@ -1658,14 +1726,25 @@ function displayForecastResult(r){
     ['Horizon', r.horizon],
     ['Last', r.last_period],
   ];
-  if(r.order) pairs.push(['Order', `(${r.order.p},${r.order.d},${r.order.q})`]);
+  if(r.order){
+    const isAuto = (r.backend || '').includes('auto_arima') || r.auto === true;
+    pairs.push(['Order ARIMA', `(${r.order.p},${r.order.d},${r.order.q})`]);
+    pairs.push(['p', r.order.p]);
+    pairs.push(['d', r.order.d]);
+    pairs.push(['q', r.order.q]);
+    pairs.push(['Seleksi', isAuto ? 'Auto (pmdarima)' : 'Manual']);
+  }
+  if(r.backend) pairs.push(['Backend', r.backend]);
   if(rs.mape!=null) pairs.push(['MAPE', fmt(rs.mape,2)+'%']);
   if(rs.adj_r2!=null) pairs.push(['Adj R²', fmt(rs.adj_r2,4)]);
   if(rs.durbin_watson!=null) pairs.push(['DW', fmt(rs.durbin_watson,3)]);
   if(rs.f_pvalue!=null) pairs.push(['F p-val', fmt(rs.f_pvalue,4)]);
   if(rs.max_vif!=null) pairs.push(['max VIF', fmt(rs.max_vif,2)]);
   if(rs.rmse_norm!=null) pairs.push(['RMSE-norm', fmt(rs.rmse_norm,4)]);
+  if(rs.aic!=null) pairs.push(['AIC', fmt(rs.aic,2)]);
   pairs.forEach(([l,v])=>{ sw.innerHTML += `<div class="stat"><span>${l}:</span> <strong>${v}</strong></div>`; });
+
+  applyArimaOrderToUi(r);
 
   let ft = '<table class="tbl"><thead><tr><th>Periode</th><th>Ŷ Forecast</th>';
   if(r.forecast && r.forecast[0] && r.forecast[0].ci_lower!=null) ft += '<th>CI Lower</th><th>CI Upper</th>';
@@ -1711,6 +1790,7 @@ function displayForecastResult(r){
   }
   document.getElementById('fcChartSub').textContent =
     `${seriesLabel} | last ${r.last_period} → +${r.horizon} kuartal` +
+    (r.order ? ` | ARIMA(${r.order.p},${r.order.d},${r.order.q})` + (((r.backend||'').includes('auto_arima')||r.auto)?' auto':'') : '') +
     (r.forecast && r.forecast[0] && r.forecast[0].ci_lower!=null ? ' | angka CI Upper/Lower ditampilkan di titik forecast' : '');
 
   const valueLabelPlugin = {
@@ -2076,15 +2156,15 @@ function generateKPIs(){
   const deltaMom = f.selisihYoy;
   const momentum = f.arah === '—' ? '—' : f.arah;
   const lastNas = TRACK_PERIOD.nasQ1_26;
-  const unit = total.unit || 'Rp M';
   const yoyTotal = total.lastYoy != null ? total.lastYoy : TRACK_PERIOD.growthQ1_26;
   const nextTw = (total.latestYear != null && total.latestQuarter != null)
     ? ('Q' + (total.latestQuarter === 4 ? 1 : total.latestQuarter + 1) + '-' + (total.latestQuarter === 4 ? total.latestYear + 1 : total.latestYear))
     : '+1 TW';
+  const trkT = total.trkNow != null ? +(total.trkNow / 1000).toFixed(2) : null; // Rp M → T (sama seperti PDRB ADHK)
   KPI_DATA = [
     {label:'PDRB ADHK '+TRACK_PERIOD.twBerjalan, value:'Rp '+fmt(TRACK_PERIOD.pdrbAdhkQ1_26,2)+' T', sub:'Excel PDRB Bali · kolom D baris terakhir', cls:'b'},
     {label:'Growth YoY '+TRACK_PERIOD.twBerjalan, value:yoyTotal!=null?fmt(yoyTotal,2)+'%':'—', sub:'% yoy realisasi | Nas '+(lastNas!=null?fmt(lastNas,2)+'%':'—'), cls:yoyTotal!=null&&yoyTotal>=0?'g':'r'},
-    {label:'Tracking Terkini', value:total.trkNow!=null?fmt(total.trkNow,1)+' '+unit:'—', sub:'Forecast MQI terbaik · '+nextTw, cls:'a'},
+    {label:'Tracking Terkini', value:trkT!=null?('Rp '+fmt(trkT,2)+' T'):'—', sub:'Forecast MQI terbaik · '+nextTw, cls:'a'},
     {label:'Tracking YoY '+nextTw, value:f.trackingYoy!=null?((f.trackingYoy>=0?'+':'')+fmt(f.trackingYoy,2)+'%'):'—', sub:f.trackingYoy!=null?('vs realisasi '+TRACK_PERIOD.twBerjalan+(yoyTotal!=null?': '+(yoyTotal>=0?'+':'')+fmt(yoyTotal,2)+'%':'')):'Menunggu forecast MQI (+1 TW)', cls:f.trackingYoy==null?'c':(f.trackingYoy>=0?'g':'r')},
     {label:'Momentum', value:momentum, sub:deltaMom!=null?('Selisih YoY: '+(deltaMom>=0?'+':'')+fmt(deltaMom,2)+' pp'):'YoY tracking vs YoY realisasi', cls:momentum==='Meningkat'?'g':momentum==='Stabil'?'b':'r'}
   ];
