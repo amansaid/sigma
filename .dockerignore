@@ -5,6 +5,7 @@
 data_store
 *.xlsx
 *.xlsm
+!frontend/assets/*.xlsx
 .env
 .venv
 venv

@@ -160,6 +160,7 @@ def root():
         "stage": 4,
         "endpoints": [
             "POST /api/upload",
+            "GET  /api/template/excel",
             "GET  /api/sectors",
             "GET  /api/sectors/{sector}/variables",
             "GET  /api/datasets/{dataset_id}/summary",
@@ -471,6 +472,25 @@ def sector_variables(sector: str, dataset_id: str | None = None):
         return get_sector_variables(sector)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+TEMPLATE_EXCEL_PATH = FRONTEND_DIR / "assets" / "Sigma_Trial_3_V2.xlsx"
+TEMPLATE_EXCEL_DOWNLOAD_NAME = "Sigma Trial 3 V2.xlsx"
+
+
+@app.get("/api/template/excel")
+def download_excel_template():
+    """Unduh template Excel SIGMA (Sigma Trial 3 V2)."""
+    if not TEMPLATE_EXCEL_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Template Excel tidak ditemukan di server.",
+        )
+    return FileResponse(
+        path=TEMPLATE_EXCEL_PATH,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename=TEMPLATE_EXCEL_DOWNLOAD_NAME,
+    )
 
 
 @app.post("/api/upload")

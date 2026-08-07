@@ -86,7 +86,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
 .sub-tab{padding:8px 14px;border:none;background:none;color:var(--tm);font-size:11px;font-weight:600;cursor:pointer;border-radius:0;font-family:inherit;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .sub-tab.on{background:transparent;color:var(--acc);border-bottom-color:var(--acc)}
 .sub-panel{display:none}.sub-panel.on{display:block}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
 .kpi{background:var(--s1);border:1px solid var(--bd);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden;cursor:default;transition:border-color .15s;box-shadow:none}
 .kpi:hover{border-color:var(--bd)}.kpi::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px}
 .kpi.b::before{background:var(--acc)}.kpi.g::before{background:var(--grn)}.kpi.a::before{background:var(--amb)}.kpi.r::before{background:var(--ros)}.kpi.c::before{background:var(--cyn)}.kpi.p::before{background:var(--acc2)}
@@ -398,8 +398,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
             <tr>
               <th>Lapangan Usaha</th>
               <th>Realisasi TW<br>Sebelumnya</th>
+              <th>YoY<br>(%)</th>
               <th>Tracking<br>Terkini</th>
-              <th>Perubahan</th>
+              <th>YoY Tracking<br>(%)</th>
+              <th>Selisih YoY<br>(pp vs TW sblm.)</th>
               <th>Arah<br>Pertumbuhan</th>
               <th>Indikator Utama</th>
               <th>Asesmen</th>
@@ -409,7 +411,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
         </table>
       </div>
       <div style="margin-top:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="ct" style="flex:1">Proyeksi PDRB — Actual vs Forecast (MQI terbaik, +1 TW)</div>
+        <div class="ct" style="flex:1">Proyeksi PDRB — Actual vs Forecast YoY % (MQI terbaik, +1 TW)</div>
         <span id="ovFcStatus" style="font-size:10px;color:var(--tm)"></span>
       </div>
       <div class="cgrid t3" id="ovForecastCards" style="margin-bottom:14px">
@@ -829,7 +831,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100
       <span>Upload Excel Sektoral</span>
     </h3>
     <p style="font-size:11px;color:var(--tm);margin-bottom:10px">Unggah file .xlsx (mis. Sigma Trial 3 V2.xlsx) berisi 7 sheet: PDB Nasional, PDRB BALI, plus 5 sektor (Pertanian, Akmamin, Perdagangan, Transgud, Konstruksi). Target PDRB di kolom D; variabel independen di kanan D terbaca otomatis (kolom baru ikut terdeteksi).</p>
-    <input type="file" accept=".xlsx,.xlsm" id="fileInput" style="margin:10px 0">
+    <a class="btn sm" href="/api/template/excel" download="Sigma Trial 3 V2.xlsx" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-bottom:10px">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Unduh Template Excel
+    </a>
+    <input type="file" accept=".xlsx,.xlsm" id="fileInput" style="margin:10px 0;display:block">
     <div id="uploadPreview" style="font-size:10px;color:var(--tm);margin-top:6px"></div>
     <div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" onclick="handleUploadApi()">Proses Upload</button><button class="btn suc" onclick="saveCurrentToHistory()">Simpan ke History</button><button class="btn" onclick="closeModal('uploadModal')">Tutup</button></div>
   </div>
@@ -2056,8 +2062,9 @@ function generateKPIs(){
   if(!TRACK_PERIOD.excelLoaded || TRACK_PERIOD.pdrbAdhkQ1_26 == null){
     KPI_DATA = [
       {label:'PDRB ADHK', value:'—', sub:'Upload Excel PDRB Bali (kolom D terbawah)', cls:'b'},
-      {label:'Growth', value:'—', sub:'Menunggu data Excel', cls:'g'},
+      {label:'Growth YoY', value:'—', sub:'Menunggu data Excel', cls:'g'},
       {label:'Tracking Terkini', value:'—', sub:'Menunggu data Excel', cls:'a'},
+      {label:'Tracking YoY', value:'—', sub:'Menunggu forecast MQI', cls:'g'},
       {label:'Momentum', value:'—', sub:'Menunggu data Excel', cls:'c'},
     ];
     renderKPIs();
@@ -2065,32 +2072,57 @@ function generateKPIs(){
   }
   const total = TRACKING_DATA.find(t=>t.isTotal);
   if(!total) return;
-  const deltaMom = (total.trkNow != null && total.realPrev != null) ? (total.trkNow - total.realPrev) : null;
-  const thAbs = total.realPrev != null ? Math.max(Math.abs(total.realPrev) * 0.005, 1) : TRACK_PERIOD.threshold;
-  const momentum = deltaMom == null ? '—'
-    : (deltaMom > thAbs ? 'Meningkat' : deltaMom < -thAbs ? 'Menurun' : 'Stabil');
+  const f = calcTrackingFields(total);
+  const deltaMom = f.selisihYoy;
+  const momentum = f.arah === '—' ? '—' : f.arah;
   const lastNas = TRACK_PERIOD.nasQ1_26;
   const unit = total.unit || 'Rp M';
+  const yoyTotal = total.lastYoy != null ? total.lastYoy : TRACK_PERIOD.growthQ1_26;
+  const nextTw = (total.latestYear != null && total.latestQuarter != null)
+    ? ('Q' + (total.latestQuarter === 4 ? 1 : total.latestQuarter + 1) + '-' + (total.latestQuarter === 4 ? total.latestYear + 1 : total.latestYear))
+    : '+1 TW';
   KPI_DATA = [
     {label:'PDRB ADHK '+TRACK_PERIOD.twBerjalan, value:'Rp '+fmt(TRACK_PERIOD.pdrbAdhkQ1_26,2)+' T', sub:'Excel PDRB Bali · kolom D baris terakhir', cls:'b'},
-    {label:'Growth '+TRACK_PERIOD.twBerjalan, value:TRACK_PERIOD.growthQ1_26!=null?fmt(TRACK_PERIOD.growthQ1_26,2)+'%':'—', sub:'yoy realisasi | Nas '+(lastNas!=null?fmt(lastNas,2)+'%':'—'), cls:'g'},
-    {label:'Tracking Terkini', value:total.trkNow!=null?fmt(total.trkNow,1)+' '+unit:'—', sub:deltaMom!=null?('vs realisasi: '+(deltaMom>=0?'+':'')+fmt(deltaMom,1)):'Forecast MQI terbaik (+1 TW)', cls:deltaMom!=null&&deltaMom>=0?'g':'r'},
-    {label:'Momentum', value:momentum, sub:'Realisasi → Forecast', cls:momentum==='Meningkat'?'g':momentum==='Stabil'?'b':'r'}
+    {label:'Growth YoY '+TRACK_PERIOD.twBerjalan, value:yoyTotal!=null?fmt(yoyTotal,2)+'%':'—', sub:'% yoy realisasi | Nas '+(lastNas!=null?fmt(lastNas,2)+'%':'—'), cls:yoyTotal!=null&&yoyTotal>=0?'g':'r'},
+    {label:'Tracking Terkini', value:total.trkNow!=null?fmt(total.trkNow,1)+' '+unit:'—', sub:'Forecast MQI terbaik · '+nextTw, cls:'a'},
+    {label:'Tracking YoY '+nextTw, value:f.trackingYoy!=null?((f.trackingYoy>=0?'+':'')+fmt(f.trackingYoy,2)+'%'):'—', sub:f.trackingYoy!=null?('vs realisasi '+TRACK_PERIOD.twBerjalan+(yoyTotal!=null?': '+(yoyTotal>=0?'+':'')+fmt(yoyTotal,2)+'%':'')):'Menunggu forecast MQI (+1 TW)', cls:f.trackingYoy==null?'c':(f.trackingYoy>=0?'g':'r')},
+    {label:'Momentum', value:momentum, sub:deltaMom!=null?('Selisih YoY: '+(deltaMom>=0?'+':'')+fmt(deltaMom,2)+' pp'):'YoY tracking vs YoY realisasi', cls:momentum==='Meningkat'?'g':momentum==='Stabil'?'b':'r'}
   ];
   renderKPIs();
 }
 function renderKPIs(){const w=document.getElementById('kpiWrap');w.innerHTML='';KPI_DATA.forEach((k)=>{w.innerHTML+=`<div class="kpi ${k.cls}" style="cursor:default" title="Otomatis dari Excel / model (tidak dapat diedit)"><div class="kpi-lb">${k.label}</div><div class="kpi-v">${k.value}</div><div class="kpi-s">${k.sub}</div></div>`})}
 function editKPI(){ /* disabled: KPI overview otomatis dari Excel */ }
 
+function nextQuarterKey(year, quarter){
+  if(year == null || quarter == null) return null;
+  return quarter === 4 ? (year + 1) * 10 + 1 : year * 10 + (quarter + 1);
+}
+
+/** YoY % dari tracking/forecast (+1 TW) vs level kuartal sama tahun sebelumnya */
+function calcTrackingYoy(t){
+  if(t.trkNow == null || t.trkNow === 0) return null;
+  const levels = t.levelByKey;
+  if(!levels || t.latestYear == null || t.latestQuarter == null) return null;
+  const fcKey = nextQuarterKey(t.latestYear, t.latestQuarter);
+  if(fcKey == null) return null;
+  const base = levels[fcKey - 10];
+  if(base == null || base === 0) return null;
+  return +(((t.trkNow / base) - 1) * 100).toFixed(2);
+}
+
 function calcTrackingFields(t){
-  // Perubahan = forecast − realisasi (nilai absolut ADHK)
-  const perubahan = (t.trkNow != null && t.realPrev != null) ? (t.trkNow - t.realPrev) : null;
-  const deltaArah = perubahan;
-  // Ambang arah: 0.5% dari realisasi, minimal 1 unit
-  const thAbs = t.realPrev != null ? Math.max(Math.abs(t.realPrev) * 0.005, 1) : TRACK_PERIOD.threshold;
+  // YoY realisasi TW terakhir
+  const yoyNow = t.lastYoy != null ? t.lastYoy : (t.isTotal ? TRACK_PERIOD.growthQ1_26 : null);
+  const yoyPrev = t.prevYoy != null ? t.prevYoy : null;
+  // YoY tracking terkini (forecast +1 TW)
+  const trackingYoy = calcTrackingYoy(t);
+  // Selisih = YoY Tracking − YoY realisasi TW sebelumnya (percentage points)
+  const selisihYoy = (trackingYoy != null && yoyNow != null) ? +(trackingYoy - yoyNow).toFixed(2) : null;
+  const deltaArah = selisihYoy;
+  const thPct = 0.5;
   const arah = deltaArah == null ? '—'
-    : (deltaArah > thAbs ? 'Meningkat' : deltaArah < -thAbs ? 'Menurun' : 'Stabil');
-  return {perubahan, deltaArah, arah};
+    : (deltaArah > thPct ? 'Meningkat' : deltaArah < -thPct ? 'Menurun' : 'Stabil');
+  return {trackingYoy, selisihYoy, yoyNow, yoyPrev, deltaArah, arah};
 }
 function fmtCell(v, d=2){
   return v == null || Number.isNaN(v) ? '—' : fmt(v, d);
@@ -2100,9 +2132,9 @@ function renderTrackingTable(){
   if(!tb) return;
   tb.innerHTML = '';
   if(!TRACK_PERIOD.excelLoaded){
-    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--tm);padding:16px">
+    tb.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--tm);padding:16px">
       Belum ada data. Upload Excel (PDRB Bali + sektor) agar kolom terisi otomatis.<br>
-      <span style="font-size:9px"><strong>Realisasi TW Sebelumnya</strong> = nilai PDRB ADHK periode terakhir (kolom D) · <strong>Tracking Terkini</strong> = forecast PDRB (+1 TW, MQI terbaik)</span>
+      <span style="font-size:9px"><strong>YoY %</strong> = pertumbuhan realisasi · <strong>YoY Tracking</strong> = pertumbuhan forecast +1 TW · <strong>Selisih YoY</strong> = YoY Tracking − YoY realisasi (pp)</span>
     </td></tr>`;
     return;
   }
@@ -2112,14 +2144,22 @@ function renderTrackingTable(){
     const arahIcon = f.arah==='Meningkat'?'↑':f.arah==='Stabil'?'→':f.arah==='Menurun'?'↓':'';
     const rowCls = t.isTotal ? 'row-total' : '';
     const unit = t.unit || 'Rp M';
-    const perubahanHtml = f.perubahan == null
+    const yoyHtml = f.yoyNow == null
       ? '—'
-      : `<span style="color:${f.perubahan>=0?'var(--grn)':'var(--red)'};font-weight:600">${f.perubahan>=0?'+':''}${fmt(f.perubahan,1)}</span>`;
+      : `<span style="color:${f.yoyNow>=0?'var(--grn)':'var(--red)'};font-weight:600">${f.yoyNow>=0?'+':''}${fmt(f.yoyNow,2)}%</span>`;
+    const trkYoyHtml = f.trackingYoy == null
+      ? '—'
+      : `<span style="color:${f.trackingYoy>=0?'var(--grn)':'var(--red)'};font-weight:700">${f.trackingYoy>=0?'+':''}${fmt(f.trackingYoy,2)}%</span>`;
+    const selisihHtml = f.selisihYoy == null
+      ? '—'
+      : `<span style="color:${f.selisihYoy>=0?'var(--grn)':'var(--red)'};font-weight:600">${f.selisihYoy>=0?'+':''}${fmt(f.selisihYoy,2)} pp</span>`;
     tb.innerHTML += `<tr class="${rowCls}">
       <td style="font-weight:${t.isTotal?'800':'600'};font-size:${t.isTotal?'11px':'10px'}">${t.isTotal?t.name:t.full}</td>
       <td title="Nilai PDRB ADHK periode terakhir (Excel kolom D)">${fmtCell(t.realPrev,1)}${t.realPrev!=null?` <span style="color:var(--tm);font-size:9px">${unit}</span>`:''}</td>
+      <td title="Pertumbuhan year-on-year (%) realisasi vs kuartal sama tahun sebelumnya">${yoyHtml}</td>
       <td title="Forecast PDRB +1 TW (MLR MQI terbaik)" style="color:var(--acc);font-weight:700">${fmtCell(t.trkNow,1)}${t.trkNow!=null?` <span style="color:var(--tm);font-size:9px">${unit}</span>`:''}</td>
-      <td>${perubahanHtml}</td>
+      <td title="YoY % tracking terkini: forecast +1 TW vs level kuartal sama tahun sebelumnya">${trkYoyHtml}</td>
+      <td title="Selisih YoY Tracking − YoY realisasi TW sebelumnya (percentage points)">${selisihHtml}</td>
       <td>${f.arah==='—'?'—':`<span class="arah-tag ${arahCls}">${arahIcon} ${f.arah}</span>`}</td>
       <td><input class="inp-lg" value="${t.indicators||''}" placeholder="Variabel MQI terbaik..." onchange="TRACKING_DATA[${i}].indicators=this.value" style="min-width:160px"></td>
       <td><input class="inp-lg" value="${t.asesmen||''}" placeholder="Diisi analis..." onchange="TRACKING_DATA[${i}].asesmen=this.value" style="min-width:120px"></td>
@@ -2152,9 +2192,10 @@ function updateNowcastTicker(){
   TRACKING_DATA.filter(t=>!t.isTotal).forEach(t=>{
     const f = calcTrackingFields(t);
     const y = t.lastYoy != null ? fmt(t.lastYoy,2)+'% yoy' : '—';
-    const delta = f.perubahan == null ? '' : ` (Δ ${f.perubahan>=0?'+':''}${fmt(f.perubahan,1)})`;
+    const delta = f.selisihYoy == null ? '' : ` (Δ ${f.selisihYoy>=0?'+':''}${fmt(f.selisihYoy,2)} pp)`;
+    const trkY = f.trackingYoy != null ? fmt(f.trackingYoy,2)+'% yoy trk' : '—';
     const cls = f.arah==='Meningkat'?'up':f.arah==='Menurun'?'dn':'st';
-    parts.push(`<span class="ticker-item">${escapeHtml(t.name)}: ${y} → tracking ${t.trkNow!=null?fmt(t.trkNow,1):'—'} · <span class="${cls}">${escapeHtml(f.arah)}</span>${delta}</span>`);
+    parts.push(`<span class="ticker-item">${escapeHtml(t.name)}: ${y} → tracking ${t.trkNow!=null?fmt(t.trkNow,1):'—'} (${trkY}) · <span class="${cls}">${escapeHtml(f.arah)}</span>${delta}</span>`);
   });
   const html = parts.length
     ? parts.map((p,i)=> p.startsWith('<') ? p : `<span class="ticker-item">${escapeHtml(p)}</span>`).join(' · ')
@@ -2221,14 +2262,16 @@ function saveTrackingData(){
 }
 function exportTrackingExcel(){
   const wb = XLSX.utils.book_new();
-  const ws1 = [['Lapangan Usaha','Realisasi TW Sebelumnya','Tracking Terkini','Perubahan','Arah Pertumbuhan','Indikator Utama','Asesmen','Satuan']];
+  const ws1 = [['Lapangan Usaha','Realisasi TW Sebelumnya','YoY (%)','Tracking Terkini','YoY Tracking (%)','Selisih YoY (pp vs TW sblm.)','Arah Pertumbuhan','Indikator Utama','Asesmen','Satuan']];
   TRACKING_DATA.forEach(t=>{
     const f = calcTrackingFields(t);
     ws1.push([
       t.isTotal?t.name:t.full,
       t.realPrev,
+      f.yoyNow == null ? null : +Number(f.yoyNow).toFixed(2),
       t.trkNow,
-      f.perubahan == null ? null : +f.perubahan.toFixed(2),
+      f.trackingYoy == null ? null : +Number(f.trackingYoy).toFixed(2),
+      f.selisihYoy == null ? null : +f.selisihYoy.toFixed(2),
       f.arah,
       t.indicators||'',
       t.asesmen||'',
@@ -2420,6 +2463,9 @@ async function fillTrackingFromExcel(){
       if(!lastRow) return;
       const lastKey = lastRow.year * 10 + lastRow.quarter;
       const level = lastRow.values[tKey];
+      const prevQKey = lastRow.quarter === 1
+        ? (lastRow.year - 1) * 10 + 4
+        : lastRow.year * 10 + (lastRow.quarter - 1);
 
       // Realisasi = nilai PDRB TW terakhir (absolut)
       row.realPrev = level != null ? +Number(level).toFixed(2) : null;
@@ -2432,13 +2478,15 @@ async function fillTrackingFromExcel(){
       row.latestQuarter = lastRow.quarter;
       row.levelByKey = yoy.levelByKey;
       row.lastYoy = yoy.map[lastKey] != null ? +yoy.map[lastKey].yoy.toFixed(2) : null;
+      row.prevYoy = yoy.map[prevQKey] != null ? +yoy.map[prevQKey].yoy.toFixed(2) : null;
 
       if(row.isTotal){
         TRACK_PERIOD.pdrbAdhkQ1_26 = +(level / 1000).toFixed(2);
         TRACK_PERIOD.twBerjalan = 'Q' + lastRow.quarter + '-' + lastRow.year;
-        TRACK_PERIOD.twSebelumnya = TRACK_PERIOD.twBerjalan;
+        TRACK_PERIOD.twSebelumnya = 'Q' + (lastRow.quarter === 1 ? 4 : lastRow.quarter - 1) + '-' +
+          (lastRow.quarter === 1 ? lastRow.year - 1 : lastRow.year);
         TRACK_PERIOD.growthQ1_26 = row.lastYoy;
-        TRACK_PERIOD.growthQ4_25 = row.lastYoy;
+        TRACK_PERIOD.growthQ4_25 = row.prevYoy;
         row.asesmen = `${TRACK_PERIOD.twBerjalan}: realisasi ${fmt(row.realPrev,1)} ${row.unit}. Tracking menunggu forecast MQI.`;
       }
     }catch(e){
@@ -2726,37 +2774,75 @@ async function runOverviewBestForecasts(){
   }
   renderTrackingTable();
   generateKPIs();
-  if(st) st.textContent = 'Selesai — Tracking Terkini = nilai forecast MQI terbaik (+1 TW)';
+  if(st) st.textContent = 'Selesai — grafik Actual vs Forecast dalam % yoy; Tracking Terkini = forecast MQI terbaik (+1 TW)';
 }
 
 function renderOverviewSectorChart(sectorKey, r){
   const canvasId = 'chOvFc_'+sectorKey;
   showChartCanvas(canvasId);
   const act = r.actual || [];
+  // Konversi level → YoY % (vs kuartal sama tahun sebelumnya)
+  const allLevels = act.map(a => a.y);
+  const allYoy = yoySeriesFromValues(allLevels);
+  const withYoy = act
+    .map((a, i) => ({ period: a.period, yoy: allYoy[i] }))
+    .filter(x => x.yoy != null);
   // tampilkan ~12 observasi terakhir agar kartu tidak penuh
-  const slice = act.length > 12 ? act.slice(-12) : act;
-  const actLabels = slice.map(a=>a.period);
-  const actData = slice.map(a=>a.y);
+  const slice = withYoy.length > 12 ? withYoy.slice(-12) : withYoy;
+  const actLabels = slice.map(a => a.period);
+  const actData = slice.map(a => a.yoy);
+
   const fc = (r.forecast || [])[0];
-  const labels = fc ? [...actLabels, fc.period] : actLabels;
-  const hist = fc ? [...actData, null] : actData;
-  const lastAct = actData.length ? actData[actData.length-1] : null;
-  const proj = fc
-    ? [...Array(Math.max(0, actData.length-1)).fill(null), lastAct, fc.y_hat]
+  // Forecast +1 TW: YoY vs level kuartal sama tahun sebelumnya (= actual[length-4])
+  let fcYoy = null;
+  if(fc && fc.y_hat != null && act.length >= 4){
+    const base = act[act.length - 4];
+    if(base && base.y != null && base.y !== 0){
+      fcYoy = +((fc.y_hat / base.y - 1) * 100).toFixed(2);
+    }
+  }
+
+  const labels = (fc && fcYoy != null) ? [...actLabels, fc.period] : actLabels;
+  const hist = (fc && fcYoy != null) ? [...actData, null] : actData;
+  const lastAct = actData.length ? actData[actData.length - 1] : null;
+  const proj = (fc && fcYoy != null)
+    ? [...Array(Math.max(0, actData.length - 1)).fill(null), lastAct, fcYoy]
     : [];
+
+  const scales = chartScaleOpts();
+  if(scales.y){
+    scales.y.title = { display: true, text: 'YoY %', color: CHART_TICK, font: { size: 9 } };
+    scales.y.ticks = Object.assign({}, scales.y.ticks || {}, {
+      color: CHART_TICK,
+      font: { size: 9 },
+      callback: (v) => v + '%',
+    });
+  }
+
   mkChart(canvasId, {
     type:'line',
     data:{
       labels,
       datasets:[
-        { label:'Actual', data: hist, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)', tension:.25, pointRadius:2, spanGaps:false },
-        { label:'Forecast', data: proj, borderColor:'#16a34a', borderDash:[5,3], tension:.25, pointRadius:4, spanGaps:false, fill:false },
+        { label:'Actual YoY %', data: hist, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)', tension:.25, pointRadius:2, spanGaps:false, fill:true },
+        { label:'Forecast YoY %', data: proj, borderColor:'#16a34a', borderDash:[5,3], tension:.25, pointRadius:4, spanGaps:false, fill:false },
       ]
     },
     options:{
       responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{ labels:{ color:CHART_TICK, font:{ size:8 } } } },
-      scales: chartScaleOpts()
+      plugins:{
+        legend:{ labels:{ color:CHART_TICK, font:{ size:8 } } },
+        tooltip:{
+          callbacks:{
+            label(ctx){
+              const v = ctx.parsed.y;
+              if(v == null) return ' '+ctx.dataset.label+': —';
+              return ' '+ctx.dataset.label+': '+fmt(v,2)+'%';
+            }
+          }
+        }
+      },
+      scales
     }
   });
 }
@@ -2806,6 +2892,16 @@ function growthLastVsPrevYoy(values){
   const prev = vals[lastIdx - 4];
   if(prev == null || prev === 0) return null;
   return ((last - prev) / prev) * 100;
+}
+
+/** Series YoY % untuk data kuartalan: nilai[i] vs nilai[i-4] */
+function yoySeriesFromValues(values){
+  return (values || []).map((v, i, arr) => {
+    if(v == null || Number.isNaN(v) || i < 4) return null;
+    const prev = arr[i - 4];
+    if(prev == null || Number.isNaN(prev) || prev === 0) return null;
+    return +((v / prev - 1) * 100).toFixed(2);
+  });
 }
 
 function hexAlpha(hex, a){
@@ -2914,12 +3010,12 @@ function buildExplorer(){
     }
     h+=`</div></div>`;
 
-    h+=`<div class="cbox" style="margin-bottom:10px"><div class="ct">${s.targetLabel} <span style="color:var(--tm);font-weight:400">(${s.targetUnit})</span></div><div class="cs">Target · kolom D · quarterly dari Excel</div><div class="cc"><canvas id="chExp_adhk_${s.id}"></canvas></div></div>`;
+    h+=`<div class="cbox" style="margin-bottom:10px"><div class="ct">${s.targetLabel} <span style="color:var(--tm);font-weight:400">(${s.targetUnit})</span> + YoY %</div><div class="cs">Target · kolom D · level (kiri) &amp; % yoy (kanan)</div><div class="cc"><canvas id="chExp_adhk_${s.id}"></canvas></div></div>`;
 
     s.indicators.forEach((ind,ii)=>{
       const unit = ind.unit ? ` (${ind.unit})` : '';
       const col = ind.column ? ` · kolom ${ind.column}` : '';
-      h+=`<div class="cbox" style="margin-bottom:10px"><div class="ct">${ind.name}${unit}</div><div class="cs">Independen${col} · dari Excel</div><div class="cc"><canvas id="chExp_ind_${s.id}_${ii}"></canvas></div></div>`;
+      h+=`<div class="cbox" style="margin-bottom:10px"><div class="ct">${ind.name}${unit} + YoY %</div><div class="cs">Independen${col} · level (kiri) &amp; % yoy (kanan)</div><div class="cc"><canvas id="chExp_ind_${s.id}_${ii}"></canvas></div></div>`;
     });
 
     if(!s.indicators.length){
@@ -2937,11 +3033,45 @@ function showExplorer(id,el){
   el.classList.add('on');
 }
 
-function explorerScaleOpts(){
+function explorerScaleOpts(levelUnit){
   return {
     x:{ ticks:{ color:CHART_TICK, font:{ size:8 }, maxRotation:45, minRotation:0, autoSkip:true, maxTicksLimit:16 }, grid:{ color:'rgba(30,45,74,.25)' } },
-    y:{ ticks:{ color:CHART_TICK, font:{ size:8 } }, grid:{ color:'rgba(30,45,74,.25)' } },
+    y:{
+      position:'left',
+      title:{ display:true, text: levelUnit || 'Level', color:CHART_TICK, font:{ size:9 } },
+      ticks:{ color:CHART_TICK, font:{ size:8 } },
+      grid:{ color:'rgba(30,45,74,.25)' },
+    },
+    y1:{
+      position:'right',
+      title:{ display:true, text:'YoY %', color:'#c45c26', font:{ size:9 } },
+      ticks:{ color:'#c45c26', font:{ size:8 }, callback:(v)=>v+'%' },
+      grid:{ drawOnChartArea:false },
+    },
   };
+}
+
+function explorerDualDatasets(levelLabel, levelValues, color){
+  const yoy = yoySeriesFromValues(levelValues);
+  return [
+    {
+      label: levelLabel,
+      data: levelValues,
+      borderColor: color,
+      backgroundColor: hexAlpha(color, 0.12),
+      fill:true, tension:.25, pointRadius:2, spanGaps:false,
+      yAxisID: 'y',
+    },
+    {
+      label: 'YoY %',
+      data: yoy,
+      borderColor: '#c45c26',
+      backgroundColor: 'rgba(196,92,38,.08)',
+      fill:false, tension:.25, pointRadius:2, spanGaps:false,
+      borderDash: [5, 3],
+      yAxisID: 'y1',
+    },
+  ];
 }
 
 function renderExplorerCharts(){
@@ -2951,15 +3081,25 @@ function renderExplorerCharts(){
       type:'line',
       data:{
         labels: s.adhkLabels,
-        datasets:[{
-          label: s.targetLabel,
-          data: s.adhkValues,
-          borderColor: color,
-          backgroundColor: hexAlpha(color, 0.12),
-          fill:true, tension:.25, pointRadius:2, spanGaps:false,
-        }]
+        datasets: explorerDualDatasets(s.targetLabel, s.adhkValues, color),
       },
-      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales: explorerScaleOpts() }
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:true, labels:{ color:CHART_TICK, font:{ size:9 } } },
+          tooltip:{
+            callbacks:{
+              label(ctx){
+                const v = ctx.parsed.y;
+                if(v == null) return ' '+ctx.dataset.label+': —';
+                if(ctx.dataset.yAxisID === 'y1') return ' '+ctx.dataset.label+': '+fmt(v,2)+'%';
+                return ' '+ctx.dataset.label+': '+fmt(v,2);
+              }
+            }
+          }
+        },
+        scales: explorerScaleOpts(s.targetUnit || 'Level'),
+      }
     });
 
     s.indicators.forEach((ind,ii)=>{
@@ -2968,15 +3108,25 @@ function renderExplorerCharts(){
         type:'line',
         data:{
           labels: ind.data,
-          datasets:[{
-            label: ind.name,
-            data: ind.values,
-            borderColor: c,
-            backgroundColor: hexAlpha(c, 0.12),
-            fill:true, tension:.25, pointRadius:2, spanGaps:false,
-          }]
+          datasets: explorerDualDatasets(ind.name, ind.values, c),
         },
-        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales: explorerScaleOpts() }
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:true, labels:{ color:CHART_TICK, font:{ size:9 } } },
+            tooltip:{
+              callbacks:{
+                label(ctx){
+                  const v = ctx.parsed.y;
+                  if(v == null) return ' '+ctx.dataset.label+': —';
+                  if(ctx.dataset.yAxisID === 'y1') return ' '+ctx.dataset.label+': '+fmt(v,2)+'%';
+                  return ' '+ctx.dataset.label+': '+fmt(v,2);
+                }
+              }
+            }
+          },
+          scales: explorerScaleOpts(ind.unit || 'Level'),
+        }
       });
     });
   });
@@ -4844,7 +4994,7 @@ function buildLocalTrackingAsesmen(def){
   const nums = asmNumFromExcel(row, !!def.isAggregate);
   const prev = (TRACK_ASESMEN.slides && TRACK_ASESMEN.slides[def.id]) || {};
   const saved = !!(prev && prev._saved);
-  const f = row ? calcTrackingFields(row) : { arah:'—', perubahan:null };
+  const f = row ? calcTrackingFields(row) : { arah:'—', selisihYoy:null, trackingYoy:null };
   const penahan = [];
   const pendorong = [];
   const sektorBullets = [];
@@ -4861,10 +5011,10 @@ function buildLocalTrackingAsesmen(def){
       else if(tf.arah==='Meningkat') pendorong.push(line);
     });
   } else if(row){
-    if(f.perubahan != null && f.perubahan < 0){
-      penahan.push('Tracking forecast lebih rendah dari realisasi ADHK (selisih '+(f.perubahan>=0?'+':'')+fmt(f.perubahan,1)+').');
-    } else if(f.perubahan != null && f.perubahan > 0){
-      pendorong.push('Tracking forecast lebih tinggi dari realisasi ADHK (selisih +'+fmt(f.perubahan,1)+').');
+    if(f.selisihYoy != null && f.selisihYoy < 0){
+      penahan.push('YoY tracking lebih rendah dari YoY realisasi (selisih '+(f.selisihYoy>=0?'+':'')+fmt(f.selisihYoy,2)+' pp).');
+    } else if(f.selisihYoy != null && f.selisihYoy > 0){
+      pendorong.push('YoY tracking lebih tinggi dari YoY realisasi (selisih +'+fmt(f.selisihYoy,2)+' pp).');
     }
     if(row.indicators) pendorong.push('Indikator utama: '+row.indicators);
     if(row.asesmen) pendorong.push(row.asesmen);
@@ -4879,9 +5029,9 @@ function buildLocalTrackingAsesmen(def){
     'Kinerja '+nama+' pada '+asmPeriodLabel()+' diprakirakan '
     +(f.arah==='Menurun'?'menurun':f.arah==='Meningkat'?'meningkat':'stabil')
     +' seiring perkembangan indikator sektoral terbaru dari data Excel.';
-  const defaultRevisi = f.perubahan != null && f.perubahan < 0
-    ? 'Revisi bawah relatif terhadap realisasi ADHK sebelumnya.'
-    : (f.perubahan != null && f.perubahan > 0 ? 'Revisi atas relatif terhadap realisasi ADHK sebelumnya.' : 'Belum ada revisi material.');
+  const defaultRevisi = f.selisihYoy != null && f.selisihYoy < 0
+    ? 'Revisi bawah: YoY tracking di bawah YoY realisasi TW sebelumnya.'
+    : (f.selisihYoy != null && f.selisihYoy > 0 ? 'Revisi atas: YoY tracking di atas YoY realisasi TW sebelumnya.' : 'Belum ada revisi material.');
 
   // Jika sudah pernah disimpan user, jangan overwrite teks dengan default
   const ringkasan = saved && prev.ringkasan != null ? prev.ringkasan : (prev.ringkasan || defaultRingkasan);
